@@ -37,6 +37,9 @@ async fn output_into_a_closed_pipe_exits_quietly() {
     }
     tokio::spawn(async move {
         let (socket, _) = listener.accept().await.unwrap();
+        // Without this, Nagle holds each small frame for the peer's delayed ACK: 40 ms a message
+        // on Linux, minutes for this listing.
+        socket.set_nodelay(true).unwrap();
         fake::spawn_on(shared, StreamTransport::new(socket))
             .task
             .await
