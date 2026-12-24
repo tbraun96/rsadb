@@ -99,6 +99,15 @@ pub enum Command {
     Keygen,
 }
 
+/// Exit status when our output pipe closed: 128 + SIGPIPE, what a shell reports for a tool the
+/// signal killed.
+pub const BROKEN_PIPE_EXIT: u8 = 141;
+
+/// Whether `err` is a write into a pipe whose reader has gone.
+pub fn is_broken_pipe(err: &rsadb::Error) -> bool {
+    matches!(err, rsadb::Error::Io(e) if e.kind() == std::io::ErrorKind::BrokenPipe)
+}
+
 /// Map an error to a process exit code.
 pub fn exit_code(err: &rsadb::Error) -> u8 {
     use rsadb::Error;

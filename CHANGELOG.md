@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The CLI panicked with "failed printing to stdout: Broken pipe" when its output went to a reader
+  that stopped early, such as `rsadb ls /system/bin | head`. It now stops quietly and exits with
+  status 141 (128 + SIGPIPE), as a tool the signal killed would.
+
 - `shell` (shell protocol v2) could fail with "stream closed" after the command had already run.
   A command that does not read stdin, such as `echo`, can exit before adbd acknowledges our
   close-stdin frame, and adbd then closes the stream without that acknowledgement. The output and
