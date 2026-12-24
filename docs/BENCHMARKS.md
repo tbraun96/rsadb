@@ -9,13 +9,13 @@ from start to exit, against an Android emulator on the same machine. rsadb is co
 <!-- BEGIN bench/summary.py -->
 | Client | `shell echo` | `ls /system/bin` | push 32 MiB | pull 32 MiB |
 |---|---:|---:|---:|---:|
-| rsadb, direct TCP | 12.6 | 11.4 | 253.5 | 146.0 |
-| rsadb `--server` | 12.6 | 10.7 | 76.6 | 150.3 |
-| adb, server running | 21.6 | 23.6 | 85.1 | 163.8 |
-| adb, no server yet | 243.5 | 244.7 | 309.0 | 384.8 |
-| adb_client CLI, direct TCP | 13.0 | fails (21 of 21) | fails (21 of 21) | 250.7 |
+| rsadb, direct TCP | 13.0 | 13.2 | 305.4 | 180.4 |
+| rsadb `--server` | 12.6 | 12.6 | 89.8 | 291.7 |
+| adb, server running | 22.9 | 25.5 | 105.3 | 231.6 |
+| adb, no server yet | 244.4 | 247.8 | 321.5 | 457.2 |
+| adb_client CLI, direct TCP | 13.7 | fails (21 of 21) | fails (21 of 21) | 327.4 |
 
-Median wall time per command in milliseconds, 21 runs each, lower is better. rsadb 0.1.1 at `ceb16fc50f48`, Google adb 37.0.1-15733141, adb_cli 4.0.1; Android 15 (sdk_gphone64_arm64, arm64-v8a) emulator on Apple M3 Max, macOS 27.2.
+Median wall time per command in milliseconds, 21 runs each, lower is better. rsadb 0.1.1 at `620296ef8fe7`, Google adb 37.0.1-15733141, adb_cli 4.0.1; Android 15 (sdk_gphone64_arm64, arm64-v8a) emulator on Apple M3 Max, macOS 27.2.
 <!-- END bench/summary.py -->
 
 ## What the numbers say
@@ -25,7 +25,7 @@ Median wall time per command in milliseconds, 21 runs each, lower is better. rsa
   `adbd`, where `adb` asks its server, which relays to the device. With no server running yet, the
   first `adb` command also starts the server and waits for the device (`wait-for-device`, which a
   script needs; without it the command fails with "device offline").
-* **Pulling a file** takes a little less time with rsadb than with `adb` (about a tenth).
+* **Pulling a file** takes less time with rsadb over a direct connection than with `adb`.
 * **Pushing a file is slower with rsadb over a direct connection**: about three times the time of
   `adb`. rsadb sends one message at a time and waits for the device's acknowledgement before the
   next, ADB's basic flow control. Through a running adb server (`--server`), where the server
