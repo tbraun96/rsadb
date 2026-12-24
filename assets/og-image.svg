@@ -4,7 +4,7 @@
   <svg x="80" y="96" width="176" height="176" viewBox="0 0 64 64">
   <rect x="33" y="5" width="25" height="54" rx="6" fill="#9B87F5" fill-opacity="0.2" stroke="#9B87F5" stroke-width="4"/>
   <line x1="42" y1="11" x2="49" y2="11" stroke="#9B87F5" stroke-width="3" stroke-linecap="round"/>
-  <g fill="none" stroke="#6ee77a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#f47cc7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 24 H25 M19 18 L25 24 L19 30"/>
     <path d="M25 41 H5 M11 35 L5 41 L11 47"/>
   </g>
@@ -14,6 +14,6 @@
     <text x="80" y="362" font-size="44" font-weight="600" fill="#f1eefb">The Android Debug Bridge, in pure Rust</text>
     <text x="80" y="420" font-size="30" fill="#b9b2cf">Straight to adbd over USB or TCP: no adb binary, no server</text>
     <text x="80" y="470" font-size="30" fill="#b9b2cf">on port 5037, no libusb, no C toolchain. Async on Tokio.</text>
-    <text x="80" y="560" font-size="24" fill="#b9b2cf">MIT OR Apache-2.0 · <tspan fill="#6ee77a">github.com/tbraun96/rsadb</tspan></text>
+    <text x="80" y="560" font-size="24" fill="#b9b2cf">MIT OR Apache-2.0 · <tspan fill="#f47cc7">github.com/tbraun96/rsadb</tspan></text>
   </g>
 </svg>
