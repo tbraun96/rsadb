@@ -1,8 +1,8 @@
 {
   "name": "rsadb",
-  "accent": { "light": "#b23a0a", "dark": "#fb923c" },
+  "accent": { "light": "#1a7029", "dark": "#6ee77a" },
   "mark": {
-    "light": { "phone": "#6E59A5", "frames": "#b23a0a" },
-    "dark": { "phone": "#9B87F5", "frames": "#fb923c" }
+    "light": { "phone": "#6E59A5", "frames": "#1a7029" },
+    "dark": { "phone": "#9B87F5", "frames": "#6ee77a" }
   }
 }
