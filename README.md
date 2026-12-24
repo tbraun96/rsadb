@@ -17,7 +17,7 @@ no libusb, no C toolchain.
 [![CI](https://img.shields.io/github/actions/workflow/status/tbraun96/rsadb/ci.yml?style=flat-square&label=CI)](https://github.com/tbraun96/rsadb/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
 [![suite](https://img.shields.io/badge/Android%2015%20emulator-suite%20passing-a8186f.svg?style=flat-square)](https://github.com/tbraun96/rsadb/actions/workflows/emulator.yml)
-[![speed](https://img.shields.io/badge/shell%201.7%C3%97%20faster%20than-adb-a8186f.svg?style=flat-square)](#benchmarks)
+[![speed](https://img.shields.io/badge/shell%201.8%C3%97%20faster%20than-adb-a8186f.svg?style=flat-square)](#benchmarks)
 [![unsafe](https://img.shields.io/badge/unsafe-forbidden-a8186f.svg?style=flat-square)](docs/DESIGN.md#why-pure-rust)
 [![MSRV](https://img.shields.io/badge/MSRV-1.85-6E6880.svg?style=flat-square)](#compatibility)
 
@@ -125,8 +125,8 @@ by the device, 7 the device reported a failure.
 One command per process against an Android 15 emulator, 21 runs each, compared
 with Google's `adb` and the `adb_client` CLI ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 has the table, the method and the raw results). With adb's server already
-running, rsadb's `shell` and `ls` take about half the time and a 32 MiB pull
-about a tenth less. A 32 MiB push over a direct connection takes about three
+running, rsadb's `shell` and `ls` take about half the time, and a 32 MiB pull
+is faster too. A 32 MiB push over a direct connection takes about three
 times as long, because rsadb waits for each message's acknowledgement; through
 the adb server (`--server`) it is as fast as `adb`.
 
