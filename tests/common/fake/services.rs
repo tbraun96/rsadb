@@ -11,6 +11,10 @@ pub trait ServiceHandler: Send {
     fn on_open(&mut self) -> Vec<Bytes>;
     fn on_data(&mut self, data: &[u8]) -> Vec<Bytes>;
     fn finished(&self) -> bool;
+    /// Close right after the last WRTE instead of waiting for its OKAY.
+    fn close_without_ack(&self) -> bool {
+        false
+    }
 }
 
 /// Emits fixed bytes then closes.
@@ -65,10 +69,20 @@ impl ShellV2 {
 
 impl ServiceHandler for ShellV2 {
     fn on_open(&mut self) -> Vec<Bytes> {
+        if self.config.shell_v2_exits_at_open && self.command != "cat" {
+            return vec![Bytes::from(self.finish().concat())];
+        }
         Vec::new()
     }
 
+    fn close_without_ack(&self) -> bool {
+        self.config.shell_v2_exits_at_open
+    }
+
     fn on_data(&mut self, data: &[u8]) -> Vec<Bytes> {
+        if self.done {
+            return Vec::new();
+        }
         let frames = self.parser.push(data).unwrap_or_default();
         for frame in frames {
             match frame.id {
