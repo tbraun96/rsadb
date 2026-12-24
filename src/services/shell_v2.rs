@@ -145,7 +145,7 @@ mod tests {
         let mut bytes = encode(FrameId::Stdout, b"hi").unwrap_or_default().to_vec();
         bytes.extend_from_slice(&encode(FrameId::Exit, &[7]).unwrap_or_default());
         let first = p.push(&bytes[..4]).unwrap_or_default();
-        assert!(first.is_empty());
+        assert_eq!(first, [] as [Frame; 0]);
         let rest = p.push(&bytes[4..]).unwrap_or_default();
         assert_eq!(rest.len(), 2);
         let mut out = ShellOutput::default();

@@ -80,7 +80,7 @@ async fn legacy_device_without_auth_uses_checksums_and_small_payloads() {
     let session = Session::connect(transport, host_key(), WAIT).await.unwrap();
     assert_eq!(session.negotiated().version, 0x0100_0000);
     assert_eq!(session.max_payload(), LEGACY_MAX_PAYLOAD);
-    assert!(auth_types(&device).is_empty());
+    assert_eq!(auth_types(&device), [] as [u32; 0]);
     // A round trip proves both sides compute and verify data_check.
     let out = rsadb::Device::new(session)
         .shell_v1("echo legacy")

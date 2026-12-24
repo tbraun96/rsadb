@@ -153,7 +153,7 @@ async fn track_devices_streams_snapshots() {
     let snapshots: Vec<_> = stream.map(|s| s.unwrap()).collect().await;
     assert_eq!(snapshots.len(), 3);
     assert_eq!(snapshots[0][0].serial, "R5CT1");
-    assert!(snapshots[1].is_empty());
+    assert_eq!(snapshots[1], [] as [rsadb::host::DeviceEntry; 0]);
     assert_eq!(snapshots[2].len(), 2);
 }
 
