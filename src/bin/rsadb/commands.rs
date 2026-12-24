@@ -24,6 +24,7 @@ pub async fn run(cli: Cli) -> Result<()> {
 }
 
 async fn devices(cli: &Cli) -> Result<()> {
+    let mut out = std::io::stdout().lock();
     if cli.target.server {
         for d in HostClient::local().devices().await? {
             let attrs: Vec<String> = d
@@ -31,23 +32,24 @@ async fn devices(cli: &Cli) -> Result<()> {
                 .iter()
                 .map(|(k, v)| format!("{k}:{v}"))
                 .collect();
-            println!("{:<24}{:<14}{}", d.serial, d.state, attrs.join(" "));
+            writeln!(out, "{:<24}{:<14}{}", d.serial, d.state, attrs.join(" "))?;
         }
         return Ok(());
     }
     let list = usb::list().await?;
     if list.is_empty() {
-        println!("no ADB USB devices attached");
+        writeln!(out, "no ADB USB devices attached")?;
     }
     for d in list {
-        println!(
+        writeln!(
+            out,
             "{:<24}{:04x}:{:04x}  {} {}",
             d.serial().unwrap_or("(no serial)"),
             d.vendor_id(),
             d.product_id(),
             d.manufacturer().unwrap_or(""),
             d.product().unwrap_or("")
-        );
+        )?;
     }
     Ok(())
 }
@@ -56,12 +58,13 @@ fn keygen(cli: &Cli) -> Result<()> {
     let paths = key_paths(cli)?;
     let existed = paths.private.exists();
     let key = rsadb::auth::load_or_generate(&paths, &key_comment())?;
-    eprintln!(
+    writeln!(
+        std::io::stderr(),
         "{} {}",
         if existed { "using" } else { "created" },
         paths.private.display()
-    );
-    println!("{}", key.public_key_line()?);
+    )?;
+    writeln!(std::io::stdout(), "{}", key.public_key_line()?)?;
     Ok(())
 }
 
@@ -71,11 +74,12 @@ async fn connect_tcp(cli: &Cli, address: &str) -> Result<()> {
     let transport = tcp::connect((host.as_str(), port)).await?;
     let session = Session::connect(transport, &key, Duration::from_secs(cli.auth_wait)).await?;
     let banner = session.banner();
-    println!(
+    writeln!(
+        std::io::stdout(),
         "connected to {host}:{port}: {} {}",
         banner.kind,
         banner.to_wire()
-    );
+    )?;
     Ok(())
 }
 
@@ -89,28 +93,37 @@ async fn on_device<C: Connection>(device: &Device<C>, command: &Command) -> Resu
         }
         Command::Pull { remote, local } => {
             let n = device.pull_to_file(remote, local).await?;
-            eprintln!("{remote} -> {}: {n} bytes", local.display());
+            writeln!(
+                std::io::stderr(),
+                "{remote} -> {}: {n} bytes",
+                local.display()
+            )?;
             Ok(())
         }
         Command::Push { local, remote } => {
             device.push_file(local, remote).await?;
-            eprintln!("{} -> {remote}", local.display());
+            writeln!(std::io::stderr(), "{} -> {remote}", local.display())?;
             Ok(())
         }
         Command::Ls { path } => {
-            for entry in device.list_dir(path).await? {
-                println!("{}", format_entry(&entry));
+            let entries = device.list_dir(path).await?;
+            let mut out = std::io::stdout().lock();
+            for entry in entries {
+                writeln!(out, "{}", format_entry(&entry))?;
             }
             Ok(())
         }
         Command::Screencap { out } => screencap(device, out).await,
         Command::Getprop { name: Some(name) } => {
-            println!("{}", device.getprop(name).await?);
+            let value = device.getprop(name).await?;
+            writeln!(std::io::stdout(), "{value}")?;
             Ok(())
         }
         Command::Getprop { name: None } => {
-            for (k, v) in device.getprops().await? {
-                println!("[{k}]: [{v}]");
+            let props = device.getprops().await?;
+            let mut out = std::io::stdout().lock();
+            for (k, v) in props {
+                writeln!(out, "[{k}]: [{v}]")?;
             }
             Ok(())
         }
@@ -133,7 +146,7 @@ async fn shell<C: Connection>(device: &Device<C>, command: &str) -> Result<()> {
 async fn screencap<C: Connection>(device: &Device<C>, out: &Path) -> Result<()> {
     let png = device.screencap().await?;
     tokio::fs::write(out, &png).await?;
-    eprintln!("{}: {} bytes", out.display(), png.len());
+    writeln!(std::io::stderr(), "{}: {} bytes", out.display(), png.len())?;
     Ok(())
 }
 
