@@ -23,6 +23,7 @@ import json
 import os
 import platform
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -32,12 +33,25 @@ REMOTE_DIR = "/data/local/tmp"
 LS_DIR = "/system/bin"
 
 
+def public(text):
+    """Text safe to publish: no host paths (home, temporary files, tool locations)."""
+    for local in sorted({os.path.expanduser("~"), tempfile.gettempdir(), os.path.realpath(tempfile.gettempdir())}, key=len, reverse=True):
+        text = text.replace(local, "<local>")
+    return re.sub(r"(?<![\w/.-])(/private)?/(var/folders|tmp|Users|home)/\S*", "<local>", text)
+
+
+def shown(cmd):
+    """The command as recorded: tools by name, local files by name, device paths in full."""
+    return " ".join(os.path.basename(c) if os.path.exists(c) else c for c in cmd)
+
+
 def run(cmd, timeout=300):
     start = time.perf_counter()
     proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
     elapsed = (time.perf_counter() - start) * 1000.0
     if proc.returncode != 0:
-        raise RuntimeError(f"{' '.join(cmd)} exited {proc.returncode}: {proc.stderr.decode(errors='replace')[-400:]}")
+        err = [l.strip() for l in proc.stderr.decode(errors="replace").splitlines() if l.strip()]
+        raise RuntimeError(public(f"{shown(cmd)} exited {proc.returncode}: {' / '.join(err[:2])[:240]}"))
     return elapsed, proc.stdout, proc.stderr
 
 
@@ -114,12 +128,16 @@ def sample(name, client, op, a, src, digest, expected_ls):
 
 
 def git_commit():
-    """The rsadb commit the binary was built from: this checkout's HEAD, refused if it has local changes."""
+    """The commit the rsadb binary is built from: the last one to change src/ or the manifest.
+
+    Refused if those files have local changes, so a recorded commit always names the code measured.
+    """
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = ["src", "Cargo.toml", "Cargo.lock"]
     git = lambda *args: subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout.strip()
-    if git("status", "--porcelain", "--untracked-files=no"):
-        raise SystemExit("the rsadb checkout has uncommitted changes; benchmark a commit")
-    return git("rev-parse", "--short=12", "HEAD")
+    if git("status", "--porcelain", "--", *code):
+        raise SystemExit("rsadb's src/ or manifest has uncommitted changes; benchmark a commit")
+    return git("log", "-1", "--format=%h", "--abbrev=12", "--", *code)
 
 
 def describe(a):
@@ -166,7 +184,7 @@ def main():
                         try:
                             ms, error = sample(name, client, op, a, src, digest, expected_ls), None
                         except (RuntimeError, subprocess.TimeoutExpired) as e:
-                            ms, error = None, str(e)[:300]
+                            ms, error = None, public(str(e))[:400]
                             if client.get("cold"):
                                 settle(a)
                         if rnd < a.warmup:
