@@ -38,7 +38,10 @@ async fn list_v2_and_v1() {
         assert_eq!(entries[1].size, 200_000);
         assert_eq!(entries[1].mode & S_IFMT, S_IFREG);
         assert_eq!(entries[2].mtime, 1_700_000_001);
-        assert!(device.list_dir("/nope").await.unwrap().is_empty());
+        assert_eq!(
+            device.list_dir("/nope").await.unwrap(),
+            [] as [rsadb::services::Entry; 0]
+        );
     }
 }
 

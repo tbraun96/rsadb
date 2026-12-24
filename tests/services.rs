@@ -155,12 +155,9 @@ async fn content_query_with_no_rows() {
     let mut config = FakeConfig::trusting(host_key());
     config.content_rows.clear();
     let (_fake, device) = connect(config).await;
-    assert!(
-        device
-            .content_query("content://x", &["_id"])
-            .await
-            .unwrap()
-            .is_empty()
+    assert_eq!(
+        device.content_query("content://x", &["_id"]).await.unwrap(),
+        [] as [rsadb::services::content::Row; 0]
     );
 }
 
