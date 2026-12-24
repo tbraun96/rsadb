@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/mark-ondark.svg">
-  <img src="assets/mark.svg" alt="CertifiedCopy" height="72">
+  <img src="assets/mark.svg" alt="rsadb" height="72">
 </picture>
 
 # rsadb
@@ -12,57 +12,32 @@
 Straight to `adbd` over USB or TCP. No `adb` binary, no server on port 5037,
 no libusb, no C toolchain.
 
-[![crates.io](https://img.shields.io/crates/v/rsadb.svg?style=flat-square&color=12B981)](https://crates.io/crates/rsadb)
+[![crates.io](https://img.shields.io/crates/v/rsadb.svg?style=flat-square&color=a8186f)](https://crates.io/crates/rsadb)
 [![docs.rs](https://img.shields.io/docsrs/rsadb?style=flat-square)](https://docs.rs/rsadb)
 [![CI](https://img.shields.io/github/actions/workflow/status/tbraun96/rsadb/ci.yml?style=flat-square&label=CI)](https://github.com/tbraun96/rsadb/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#licence)
-[![unsafe](https://img.shields.io/badge/unsafe-forbidden-12B981.svg?style=flat-square)](#why-pure-rust)
-[![MSRV](https://img.shields.io/badge/MSRV-1.85-6E6880.svg?style=flat-square)](#quick-start)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
+[![unsafe](https://img.shields.io/badge/unsafe-forbidden-a8186f.svg?style=flat-square)](docs/DESIGN.md#why-pure-rust)
+[![MSRV](https://img.shields.io/badge/MSRV-1.85-6E6880.svg?style=flat-square)](#compatibility)
 
-[**certified.sh**](https://certified.sh) &nbsp;·&nbsp;
 [Docs](https://docs.rs/rsadb) &nbsp;·&nbsp;
 [Quick start](#quick-start) &nbsp;·&nbsp;
-[FAQ](#faq) &nbsp;·&nbsp;
+[Compatibility](#compatibility) &nbsp;·&nbsp;
+[Questions](#questions-people-ask) &nbsp;·&nbsp;
 [Avarok](https://avarok.net)
 
 </div>
 
 ---
 
-A pure-Rust implementation of the Android Debug Bridge (ADB) client
-protocol. It talks to `adbd` on the phone directly over USB or TCP: no
-`adb` binary, no adb server, no libusb, no C toolchain.
+rsadb is a pure-Rust implementation of the Android Debug Bridge (ADB) client
+protocol, as a library and a CLI. It talks to `adbd` on the phone directly
+over USB or TCP: no `adb` binary, no adb server, no libusb, no C toolchain.
+When another program already holds the USB interface, the same `Device` API
+can drive a running Google adb server instead.
 
-## Why pure Rust
-
-* **No `adb` binary or daemon.** Your program is the ADB host. Nothing to
-  install, nothing on port 5037 to fight over, no version skew between your
-  code and platform-tools.
-* **No libusb, no C.** USB goes through [`nusb`](https://crates.io/crates/nusb),
-  which speaks IOKit, usbfs and WinUSB in Rust. The crate is
-  `#![forbid(unsafe_code)]` and every dependency is Rust under MIT/Apache/BSD
-  licences.
-* **Async, typed, small.** Tokio throughout; `Result`s everywhere; the
-  library core has no platform code and compiles for targets without USB.
-* **Still cooperative.** If Android Studio or Google's adb server already
-  holds the USB interface, the `host-client` feature talks to that server
-  with the same `Device` API.
-
-## Comparison
-
-| | rsadb | Google `adb` | `adb_client` | `mozdevice` | `forensic-adb` |
-|---|---|---|---|---|---|
-| Needs an adb server running | no | is one | no (USB) / yes (TCP) | yes | yes |
-| Direct USB to the phone | yes (`nusb`) | yes | yes (`rusb`/libusb) | no | no |
-| Pure Rust, no C linked | yes | no | no (libusb) | yes | yes |
-| Async | tokio | n/a | blocking | blocking | tokio |
-| RSA host-key auth | yes | yes | yes | via server | via server |
-| Shell v2 (stderr + exit code) | yes | yes | not documented | no | no |
-| `sync:` pull/push/list/stat | yes | yes | yes | yes | yes |
-| Licence | MIT/Apache-2.0 | Apache-2.0 | MIT | MPL-2.0 | MPL-2.0 |
-
-Rows for other crates reflect their public documentation at the time of
-writing; corrections are welcome.
+**Status.** Version 0.1.1, [on crates.io](https://crates.io/crates/rsadb),
+MIT OR Apache-2.0, MSRV 1.85. The crate is `#![forbid(unsafe_code)]`, async
+on Tokio, and its USB goes through [`nusb`](https://crates.io/crates/nusb).
 
 ## Quick start
 
@@ -137,42 +112,69 @@ Exit codes: 0 ok, 1 failure, 2 usage, 3 no device, 4 device has not
 authorised this key, 5 USB interface held by another process, 6 unsupported
 by the device, 7 the device reported a failure.
 
-## API tour
+## Benchmarks
 
-| Type / module | What it does |
-|---|---|
-| `wire` | `Message`, `Header`, `Command`, header encode/decode, checksum |
-| `auth::HostKey` | generate / load PEM, sign tokens, `adbkey.pub` line |
-| `auth::pubkey` | Android's `RSAPublicKey` layout (`n0inv`, `rr`) encode/decode |
-| `transport::usb` | `list()`, `find(serial)`, `open()` → `UsbTransport` |
-| `transport::tcp` | `connect(addr)` → `TcpTransport`; `parse_endpoint("host[:port]")` |
-| `transport::StreamTransport` | frame any `AsyncRead + AsyncWrite` (used by the tests) |
-| `Session` | handshake, `open_stream(service)`, banner, negotiated limits |
-| `Stream` | one multiplexed ADB stream implementing `Channel` |
-| `Channel`, `Connection` | the traits services are written against |
-| `services::shell` | `shell_v1`, `shell_v2`, `exec`, `quote` |
-| `services::sync::SyncClient` | `list`, `stat`, `pull` (stream of chunks), `push`, `quit` |
-| `services::content` | `content query` command building and row parsing |
-| `Device<C>` | `shell`, `exec`, `getprop(s)`, `screencap`, `list_dir`, `stat`, `pull*`, `push*`, `content_query`, `reboot` |
-| `host::HostClient` | `version`, `devices`, `track_devices`, `device(serial)` → `Connection` |
-| `track` | `watch_usb()` (hotplug) and `poll_usb(interval)` attach/detach streams |
+rsadb publishes no benchmark figures, and makes no speed claim against
+Google's `adb` or any other crate.
 
-Feature flags: `usb`, `tcp`, `host-client`, `cli` (all default), `hardware`
-(enables the ignored real-device tests).
+## What this does not prove
 
-## Protocol notes
+* **The test suite runs against an emulator.** The tests drive an
+  in-process device emulator (`tests/common/fake`) over an in-memory pipe or
+  a loopback TCP socket. Real-device tests exist but are ignored unless run
+  with `--features hardware`, so CI does not exercise a phone.
+* **USB is the least covered path.** Both 0.1.1 fixes were found on the
+  first real phone (a Samsung Galaxy S10, Android 12), and neither was
+  reachable over TCP, which is the path the emulator uses.
+* **The comparison table is not a test.** Rows for other crates in
+  [docs/COMPAT.md](docs/COMPAT.md#how-it-compares) reflect their public
+  documentation, not runs of them.
+* **Not a drop-in for the `adb` binary.** The CLI covers the commands
+  listed above; no external suite checks it against Google's `adb`.
 
-The wire format, handshake, flow control, `shell,v2` framing, the `sync:`
-sub-protocol and the `adbkey.pub` layout are written up in
-[docs/protocol.md](docs/protocol.md); the module structure in
-[docs/architecture.md](docs/architecture.md). Highlights:
+## Limitations
 
-* Version `0x01000001`, 1 MiB payloads, checksums only for legacy peers.
-* One `WRTE` in flight per stream; incoming payloads are acknowledged after
-  the caller consumes them, so back-pressure reaches the phone.
-* The public key is encoded exactly as `android_pubkey.c` does; the tests
-  recompute `n0inv` and `R² mod n` with `num-bigint`, and the encoding of an
-  existing Google-generated `adbkey` matches `adbkey.pub` byte for byte.
+* **`A_STLS` / TLS authentication** (Android 11+ wireless debugging with
+  pairing) is detected and reported as `Error::Unsupported`. USB and
+  `adb tcpip` connections on those devices use RSA and work.
+* **`abb` / `abb_exec`** (binder-level `cmd` transport) is advertised in the
+  banner but not wrapped; use `shell`.
+* **Port forwarding / reverse** (`forward:`, `reverse:`) are not implemented.
+* **Hotplug on Windows** goes through `nusb::watch_devices`; `poll_usb` is
+  the fallback everywhere.
+* **No background server.** `rsadb connect` verifies a TCP device and
+  exits; each process owns its own session.
+* Compression flags on `RCV2`/`SND2` are always zero (uncompressed).
+
+## Compatibility
+
+* **Rust:** 1.85 or newer; CI runs Linux, macOS and Windows on stable and
+  on 1.85.
+* **USB:** IOKit, usbfs and WinUSB through `nusb`; on Linux, the same udev
+  rules adb needs. Without default features the library core builds with
+  no platform code.
+* **Devices:** protocol version `0x01000001` with 1 MiB payloads, and
+  legacy peers (checksums, 256 KiB). An existing `~/.android/adbkey` is
+  reused and encoded exactly as adb encodes it.
+* **Emulators:** over TCP or through the adb server.
+
+Platforms, implemented services and a comparison with Google's `adb`,
+`adb_client`, `mozdevice` and `forensic-adb` are in
+[docs/COMPAT.md](docs/COMPAT.md).
+
+## How it works
+
+A stack of small layers, each testable without the one below it: `wire`
+(24-byte headers) and `auth` (RSA keys, `adbkey.pub`) at the bottom; a
+`Transport` (USB, TCP, or any byte stream); a `Session` that does the
+`CNXN`/`AUTH` handshake and multiplexes streams with `OKAY` flow control;
+services (`shell`, `shell,v2`, `exec`, `sync:`, `reboot:`) written once
+against the `Channel`/`Connection` traits; and `Device`, the typed helpers.
+`HostClient` implements the same traits over a running adb server.
+
+[docs/DESIGN.md](docs/DESIGN.md) has the API tour,
+[docs/architecture.md](docs/architecture.md) the session internals and
+[docs/protocol.md](docs/protocol.md) the wire protocol as rsadb speaks it.
 
 ## Security notes
 
@@ -195,21 +197,12 @@ sub-protocol and the `adbkey.pub` layout are written up in
   a local key and exposes no repeated-timing oracle; see `deny.toml` and
   `SECURITY.md`.
 
-## Limitations and roadmap
+## Questions people ask
 
-* **`A_STLS` / TLS authentication** (Android 11+ wireless debugging with
-  pairing) is detected and reported as `Error::Unsupported`. USB and
-  `adb tcpip` connections on those devices use RSA and work.
-* **`abb` / `abb_exec`** (binder-level `cmd` transport) is advertised in the
-  banner but not wrapped; use `shell`.
-* **Port forwarding / reverse** (`forward:`, `reverse:`) are not implemented.
-* **Hotplug on Windows** goes through `nusb::watch_devices`; `poll_usb` is
-  the fallback everywhere.
-* **No background server.** `rsadb connect` verifies a TCP device and
-  exits; each process owns its own session.
-* Compression flags on `RCV2`/`SND2` are always zero (uncompressed).
-
-## FAQ
+**Is rsadb a replacement for the adb binary?** It is an ADB host in your
+own program, plus a CLI with `devices`, `shell`, `exec`, `pull`, `push`,
+`ls`, `screencap`, `getprop`, `connect` and `keygen`. It does not implement
+port forwarding, `abb` or TLS pairing ([Limitations](#limitations)).
 
 **Do I need to stop Google's adb server?** For direct USB, yes: only one
 process can claim the interface (`Error::ClaimFailed` tells you). Or keep
@@ -227,13 +220,17 @@ the default and the encoding matches adb's exactly.
 **Does it work with emulators?** Yes, over TCP (`-t 127.0.0.1:5555`) or
 through the adb server.
 
+**Can I use it in a commercial or closed-source project?** Yes, under the
+terms of either licence: MIT or Apache-2.0.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Tests need no hardware: an
 in-process device emulator speaks the phone side of the protocol. Real-device
 tests run with `cargo test --features hardware --test hardware -- --ignored`.
+Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
 
-## Licence
+## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 [MIT license](LICENSE-MIT) at your option. Unless you explicitly state
@@ -244,4 +241,4 @@ or conditions.
 ---
 Enjoy superior, free, open-source, non-GPL licensed software? Consider following Thomas Braun
 ([GitHub](https://github.com/tbraun96) ◆ [thomaspbraun.com](https://thomaspbraun.com) ◆ [LinkedIn](https://linkedin.com/in/tpbraun) ◆ [Medium Blog](https://blog.thomaspbraun.com/)).
-Here's a list of more software: [heic-rs](https://heic-rs.avarok.net) (HEIC codec) ◆ [vortex](https://vortex.avarok.net) (worker pool) ◆ [perennial](https://perennial.avarok.net) (persistent collections) ◆ [glance](https://glance.avarok.net) (accessibility checker) ◆ [heapdex](https://heapdex.avarok.net) (indexed priority queue) ◆ [swath](https://swath.avarok.net) (image processing) ◆ [zstd-rs](https://github.com/Avarok-Cybersecurity/zstd-rs) (Zstandard codec) ◆ [tinto](https://tinto.avarok.net) (terminal colours) ◆ [leafmark](https://leafmark.avarok.net) (PDF to Markdown)
+Here's a list of more software: [heic-rs](https://heic-rs.avarok.net) (HEIC codec) ◆ [vortex](https://vortex.avarok.net) (worker pool) ◆ [perennial](https://perennial.avarok.net) (persistent collections) ◆ [glance](https://glance.avarok.net) (accessibility checker) ◆ [heapdex](https://heapdex.avarok.net) (indexed priority queue) ◆ [swath](https://swath.avarok.net) (image processing) ◆ [zstd-rs](https://zstd-rs.avarok.net) (Zstandard codec) ◆ [tinto](https://tinto.avarok.net) (terminal colours) ◆ [leafmark](https://leafmark.avarok.net) (PDF to Markdown) ◆ [scribal](https://scribal.avarok.net) (HTML to Markdown)
