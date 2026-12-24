@@ -30,7 +30,7 @@ async fn connect() -> Device<Session> {
 async fn real_device_answers_getprop_and_shell() {
     let device = connect().await;
     let model = device.getprop("ro.product.model").await.unwrap();
-    assert!(!model.is_empty());
+    assert_ne!(model, "");
     let out = device.shell("echo hardware ok").await.unwrap();
     assert_eq!(out.stdout_text().trim(), "hardware ok");
     assert!(out.success());
@@ -42,7 +42,7 @@ async fn real_device_lists_and_stats_sdcard() {
     let device = connect().await;
     assert!(device.stat("/sdcard").await.unwrap().is_dir());
     let entries = device.list_dir("/sdcard").await.unwrap();
-    assert!(!entries.is_empty());
+    assert_ne!(entries, [] as [rsadb::services::Entry; 0]);
 }
 
 #[tokio::test]

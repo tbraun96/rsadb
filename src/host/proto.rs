@@ -98,7 +98,7 @@ mod tests {
         assert_eq!(devs[0].state, "device");
         assert_eq!(devs[0].attributes[1], ("model".into(), "Pixel_7".into()));
         assert_eq!(devs[1].state, "unauthorized");
-        assert!(parse_devices("").is_empty());
+        assert_eq!(parse_devices(""), [] as [DeviceEntry; 0]);
     }
 
     #[tokio::test]

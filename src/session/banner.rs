@@ -95,7 +95,7 @@ mod tests {
     fn tolerates_minimal_banner() {
         let b = Banner::parse("device::");
         assert_eq!(b.kind, "device");
-        assert!(b.features.is_empty());
+        assert_eq!(b.features, [] as [String; 0]);
         assert_eq!(Banner::parse("").kind, "");
     }
 }

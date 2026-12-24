@@ -132,10 +132,9 @@ mod tests {
 
     #[test]
     fn empty_and_malformed() {
-        assert!(
-            parse_rows("No result found.\n", &["_id"])
-                .unwrap_or_default()
-                .is_empty()
+        assert_eq!(
+            parse_rows("No result found.\n", &["_id"]).unwrap_or_default(),
+            [] as [Row; 0]
         );
         assert!(parse_rows("Row: 0 a=1", &["b"]).is_err());
         assert!(parse_rows("garbage", &["a"]).is_err());
