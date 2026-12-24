@@ -226,9 +226,6 @@ be able to open the USB device node.
 **Will my phone ask again?** Not if you reuse `~/.android/adbkey`; that is
 the default and the encoding matches adb's exactly.
 
-**Can I use it from a blocking program?** Wrap calls in a tokio runtime
-(`Runtime::block_on`).
-
 **Can I use it in a commercial or closed-source project?** Yes, under the
 terms of either licence: MIT or Apache-2.0.
 
