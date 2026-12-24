@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Pushing is several times faster over a direct connection. rsadb now announces `delayed_ack`;
+  when the device speaks it too (adbd has for years), `OPEN` offers a 32 MiB receive window,
+  writes leave while the device's grant has credit instead of waiting for an `OKAY` each, and
+  every `OKAY` carries its byte count. A device without the feature still gets one write at a
+  time. A push also leaves in 1 MiB writes (sixteen 64 KiB `DATA` records) rather than one
+  message per 64 KiB chunk, and a message's header and payload leave in one vectored write.
+- The CLI runs on a single-threaded Tokio runtime: one process, one session, no worker pool to
+  start.
+
 ### Fixed
 
 - `shell` (shell protocol v2) could fail with "stream closed" after the command had already run.

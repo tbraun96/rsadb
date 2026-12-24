@@ -4,7 +4,9 @@
 //! runs over an in-memory duplex pipe or a real TCP socket.
 
 pub mod engine;
+pub mod flow;
 pub mod fs;
+pub mod handshake;
 pub mod services;
 pub mod shell;
 pub mod sync;
@@ -36,6 +38,13 @@ pub struct FakeConfig {
     /// adbd and a command that exits at once: `shell,v2:` output leaves in one WRTE at open, and
     /// CLSE follows it without waiting for our OKAY, so a later WRTE of ours is never acknowledged.
     pub shell_v2_exits_at_open: bool,
+    /// Advertise `delayed_ack` and grant the host this many bytes per stream; `None` is an adbd
+    /// without the feature.
+    pub delayed_ack_window: Option<u32>,
+    /// Acknowledge host writes only once the host has sent nothing for this long. Without
+    /// `delayed_ack` a second WRTE before that OKAY fails the device; with it, a WRTE beyond the
+    /// granted window does.
+    pub hold_okay: Option<std::time::Duration>,
 }
 
 impl Default for FakeConfig {
@@ -69,6 +78,8 @@ impl Default for FakeConfig {
             content_extra_ids: 0,
             refuse_services: Vec::new(),
             shell_v2_exits_at_open: false,
+            delayed_ack_window: None,
+            hold_okay: None,
         }
     }
 }
@@ -79,6 +90,14 @@ impl FakeConfig {
             trusted: vec![key.public_key().clone()],
             ..Self::default()
         }
+    }
+
+    /// A trusting adbd that advertises `delayed_ack` with a `window`-byte grant per stream.
+    pub fn delayed_ack(key: &rsadb::HostKey, window: u32) -> Self {
+        let mut config = Self::trusting(key);
+        config.banner.features.push("delayed_ack".into());
+        config.delayed_ack_window = Some(window);
+        config
     }
 
     pub fn legacy() -> Self {
@@ -100,6 +119,8 @@ pub struct Shared {
     pub received: Mutex<Vec<Message>>,
     pub accepted_key: Mutex<Option<RsaPublicKey>>,
     pub rebooted: Mutex<Vec<String>>,
+    /// Most host `A_WRTE`s seen on one stream between two device acknowledgements.
+    pub max_writes_in_flight: Mutex<usize>,
 }
 
 impl Shared {
@@ -119,6 +140,7 @@ impl Shared {
             received: Mutex::new(Vec::new()),
             accepted_key: Mutex::new(None),
             rebooted: Mutex::new(Vec::new()),
+            max_writes_in_flight: Mutex::new(0),
         })
     }
 }
@@ -146,6 +168,13 @@ pub fn spawn(config: FakeConfig) -> (FakeDevice, StreamTransport<DuplexStream>) 
 
 /// Start the device on any transport.
 pub fn spawn_on<T: Transport>(shared: Arc<Shared>, transport: T) -> FakeDevice {
-    let task = tokio::spawn(engine::run(Arc::clone(&shared), transport));
+    let engine = engine::run(Arc::clone(&shared), transport);
+    let task = tokio::spawn(async move {
+        let result = engine.await;
+        if let Err(e) = &result {
+            eprintln!("fake device stopped: {e}");
+        }
+        result
+    });
     FakeDevice { shared, task }
 }

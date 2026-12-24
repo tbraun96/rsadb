@@ -12,7 +12,7 @@
 //!  |  <---  CNXN(version, max, "device::…")|
 //! ```
 
-use super::banner::Banner;
+use super::banner::{Banner, FEATURE_DELAYED_ACK};
 use crate::auth::HostKey;
 use crate::error::{Error, Result};
 use crate::transport::{Transport, WireConfig};
@@ -31,6 +31,14 @@ pub struct Negotiated {
     pub version: u32,
     /// Largest payload either side may send.
     pub max_payload: u32,
+}
+
+impl Negotiated {
+    /// Whether both sides speak `delayed_ack`, so streams use windowed flow control.
+    pub fn delayed_ack(&self) -> bool {
+        Banner::host_has_feature(FEATURE_DELAYED_ACK)
+            && self.banner.has_feature(FEATURE_DELAYED_ACK)
+    }
 }
 
 /// Run the handshake on `transport`, leaving it configured for the negotiated policy.

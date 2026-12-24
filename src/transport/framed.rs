@@ -4,7 +4,7 @@ use super::{MessageSink, MessageSource, Transport, WireConfig};
 use crate::error::{Error, Result};
 use crate::wire::{HEADER_LEN, Message, decode_header, encode_header};
 use bytes::BytesMut;
-use std::io::ErrorKind;
+use std::io::{ErrorKind, IoSlice};
 use tokio::io::{
     AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _, ReadHalf, WriteHalf,
 };
@@ -38,9 +38,15 @@ impl<W: AsyncWrite + Unpin + Send> MessageSink for FramedWriter<W> {
         let header = msg
             .header(self.config.compute_checksum)
             .ok_or_else(|| Error::InvalidArgument("payload longer than u32::MAX".into()))?;
-        self.inner.write_all(&encode_header(&header)).await?;
-        if !msg.payload.is_empty() {
-            self.inner.write_all(&msg.payload).await?;
+        let head = encode_header(&header);
+        // Header and payload leave in one vectored write: one syscall, one TCP segment train.
+        let mut parts = [IoSlice::new(&head), IoSlice::new(&msg.payload)];
+        let mut parts = &mut parts[..];
+        while !parts.is_empty() {
+            match self.inner.write_vectored(parts).await? {
+                0 => return Err(Error::Disconnected),
+                n => IoSlice::advance_slices(&mut parts, n),
+            }
         }
         self.inner.flush().await?;
         Ok(())

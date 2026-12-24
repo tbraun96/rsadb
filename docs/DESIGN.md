@@ -55,8 +55,12 @@ Feature flags: `usb`, `tcp`, `host-client`, `cli` (all default), `hardware`
 The full write-up is [protocol.md](protocol.md). In short:
 
 * Version `0x01000001`, 1 MiB payloads, checksums only for legacy peers.
-* One `WRTE` in flight per stream; incoming payloads are acknowledged after
-  the caller consumes them, so back-pressure reaches the phone.
+* Windowed writes when both sides speak `delayed_ack` (the device grants a
+  byte window, each `OKAY` returns credit), one `WRTE` in flight per stream
+  otherwise; incoming payloads are acknowledged after the caller consumes
+  them, so back-pressure reaches the phone.
+* A push leaves in 1 MiB `WRTE`s: sixteen `DATA` records of exactly 64 KiB
+  each, so they also divide evenly into a legacy device's 256 KiB payload.
 * The public key is encoded exactly as `android_pubkey.c` does; the tests
   recompute `n0inv` and `R² mod n` with `num-bigint`, and the encoding of an
   existing Google-generated `adbkey` matches `adbkey.pub` byte for byte.

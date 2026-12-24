@@ -2,6 +2,7 @@
 
 pub mod codec;
 mod entry;
+mod push;
 
 pub use entry::{Entry, S_IFDIR, S_IFLNK, S_IFMT, S_IFREG, Stat, StatDetail};
 
@@ -10,7 +11,6 @@ use crate::error::{Error, Result};
 use bytes::Bytes;
 use codec::{DATA_MAX, DENT_V1_LEN, DENT_V2_LEN, STAT_V1_LEN, STAT_V2_LEN, id};
 use futures::Stream;
-use tokio::io::{AsyncRead, AsyncReadExt as _};
 
 /// Which v2 variants the device supports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -186,38 +186,6 @@ impl<C: Channel> SyncClient<C> {
                 }
             },
         ))
-    }
-
-    /// Push `source` to `path` with the given mode bits and mtime.
-    pub async fn push<R: AsyncRead + Unpin + Send>(
-        &mut self,
-        path: &str,
-        mode: u32,
-        mtime: u32,
-        mut source: R,
-    ) -> Result<()> {
-        if self.features.sendrecv_v2 {
-            self.send(codec::request(id::SND2, path)?).await?;
-            let mut flags = codec::word(id::SND2, mode).to_vec();
-            flags.extend_from_slice(&0u32.to_le_bytes());
-            self.send(Bytes::from(flags)).await?;
-        } else {
-            self.send(codec::request(id::SEND, &format!("{path},{mode}"))?)
-                .await?;
-        }
-        let mut buf = vec![0u8; DATA_MAX];
-        loop {
-            let n = source.read(&mut buf).await?;
-            if n == 0 {
-                break;
-            }
-            let len = u32::try_from(n).map_err(|_| Error::protocol("chunk too large"))?;
-            let mut chunk = codec::word(id::DATA, len).to_vec();
-            chunk.extend_from_slice(&buf[..n]);
-            self.send(Bytes::from(chunk)).await?;
-        }
-        self.send(codec::word(id::DONE, mtime)).await?;
-        self.read_status().await
     }
 
     /// End the sync session politely.

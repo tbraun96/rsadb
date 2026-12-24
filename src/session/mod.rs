@@ -6,7 +6,7 @@ mod reader;
 mod registry;
 mod stream;
 
-pub use banner::{Banner, HOST_FEATURES};
+pub use banner::{Banner, FEATURE_DELAYED_ACK, HOST_FEATURES};
 pub use handshake::{Negotiated, handshake};
 pub use stream::Stream;
 
@@ -14,7 +14,7 @@ use crate::auth::HostKey;
 use crate::channel::Connection;
 use crate::error::{Error, Result};
 use crate::transport::Transport;
-use crate::wire::{Command, Message};
+use crate::wire::{Command, INITIAL_DELAYED_ACK_BYTES, Message};
 use registry::Registry;
 use std::sync::Arc;
 use std::time::Duration;
@@ -101,8 +101,14 @@ impl Session {
         let (state, data_rx) = self.registry.register();
         let mut payload = service.as_bytes().to_vec();
         payload.push(0);
+        // With `delayed_ack`, arg1 is the window the device may write into before we acknowledge.
+        let window = if self.negotiated.delayed_ack() {
+            INITIAL_DELAYED_ACK_BYTES
+        } else {
+            0
+        };
         self.outbox
-            .send(Message::new(Command::Open, state.local_id, 0, payload))
+            .send(Message::new(Command::Open, state.local_id, window, payload))
             .map_err(|_| Error::Disconnected)?;
         // A refusal is `A_CLSE` without any `A_OKAY`; an `A_OKAY` followed at
         // once by `A_CLSE` is a stream that opened and finished (e.g. `reboot:`).
@@ -118,6 +124,7 @@ impl Session {
             self.outbox.clone(),
             Arc::clone(&self.registry),
             self.max_payload(),
+            self.negotiated.delayed_ack(),
         ))
     }
 

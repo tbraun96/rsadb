@@ -44,6 +44,7 @@ another adb server holds it, rsadb reports `Error::ClaimFailed`, and the
 | `exec:` (used for `screencap -p`) | yes |
 | `sync:` `LIST`/`LIS2`, `STAT`/`STA2`, `RECV`/`RCV2`, `SEND`/`SND2` | yes, uncompressed only |
 | `reboot:` | yes |
+| `delayed_ack` (windowed flow control) | yes; one write in flight on devices without it |
 | `abb` / `abb_exec` | advertised in the banner, not wrapped; use `shell` |
 | `forward:` / `reverse:` | not implemented |
 | adb server client (`host:version`, `host:devices-l`, `host:track-devices`, `host:transport:<serial>`) | yes |

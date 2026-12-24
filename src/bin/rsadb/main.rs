@@ -7,7 +7,7 @@ mod connect;
 use clap::Parser as _;
 use std::process::ExitCode;
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let args = cli::Cli::parse();
     match commands::run(args).await {
