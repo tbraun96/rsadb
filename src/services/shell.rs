@@ -32,14 +32,20 @@ pub async fn shell_v2<C: Connection>(conn: &C, command: &str, stdin: &[u8]) -> R
     check_command(command)?;
     let mut channel = conn.open(&format!("shell,v2:{command}")).await?;
     if !stdin.is_empty() {
-        channel
-            .send(shell_v2::encode(FrameId::Stdin, stdin)?)
-            .await?;
+        send_until_exit(&mut channel, shell_v2::encode(FrameId::Stdin, stdin)?).await?;
     }
-    channel
-        .send(shell_v2::encode(FrameId::CloseStdin, &[])?)
-        .await?;
+    send_until_exit(&mut channel, shell_v2::encode(FrameId::CloseStdin, &[])?).await?;
     collect_v2(channel).await
+}
+
+/// Send to the process's stdin. A command that exits without reading it closes the stream, and
+/// adbd leaves our frame unacknowledged; its output and exit code are already queued, so that
+/// close is not an error here.
+async fn send_until_exit<C: Channel>(channel: &mut C, frame: Bytes) -> Result<()> {
+    match channel.send(frame).await {
+        Ok(()) | Err(Error::StreamClosed) => Ok(()),
+        Err(e) => Err(e),
+    }
 }
 
 /// Consume a `shell,v2:` channel to the end.

@@ -127,9 +127,20 @@ async fn pump<T: Transport>(
     }
     if let Some(chunk) = stream.queue.pop_front() {
         stream.in_flight = true;
-        return transport
-            .send(Message::new(Command::Write, id, stream.host_id, chunk))
-            .await;
+        let host_id = stream.host_id;
+        let close = stream.queue.is_empty()
+            && stream.handler.finished()
+            && stream.handler.close_without_ack();
+        transport
+            .send(Message::new(Command::Write, id, host_id, chunk))
+            .await?;
+        if close {
+            streams.remove(&id);
+            transport
+                .send(Message::empty(Command::Close, id, host_id))
+                .await?;
+        }
+        return Ok(());
     }
     if stream.handler.finished() {
         let host_id = stream.host_id;

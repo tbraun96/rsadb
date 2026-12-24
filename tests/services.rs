@@ -38,6 +38,20 @@ async fn shell_v2_separates_streams_and_exit_code() {
 }
 
 #[tokio::test]
+async fn shell_v2_survives_the_device_closing_before_acking_close_stdin() {
+    let mut config = FakeConfig::trusting(host_key());
+    config.shell_v2_exits_at_open = true;
+    let (_fake, device) = connect(config).await;
+    let out = tokio::time::timeout(Duration::from_secs(5), device.shell("warn"))
+        .await
+        .expect("no hang")
+        .unwrap();
+    assert_eq!(out.stdout, b"out\n");
+    assert_eq!(out.stderr, b"err\n");
+    assert_eq!(out.exit_code, Some(3));
+}
+
+#[tokio::test]
 async fn shell_v2_feeds_stdin() {
     let (_fake, device) = connect(FakeConfig::trusting(host_key())).await;
     let out = device
