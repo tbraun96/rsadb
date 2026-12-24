@@ -9,30 +9,41 @@ from start to exit, against an Android emulator on the same machine. rsadb is co
 <!-- BEGIN bench/summary.py -->
 | Client | `shell echo` | `ls /system/bin` | push 32 MiB | pull 32 MiB |
 |---|---:|---:|---:|---:|
-| rsadb, direct TCP | 13.0 | 13.2 | 305.4 | 180.4 |
-| rsadb `--server` | 12.6 | 12.6 | 89.8 | 291.7 |
-| adb, server running | 22.9 | 25.5 | 105.3 | 231.6 |
-| adb, no server yet | 244.4 | 247.8 | 321.5 | 457.2 |
-| adb_client CLI, direct TCP | 13.7 | fails (21 of 21) | fails (21 of 21) | 327.4 |
+| rsadb, direct TCP | 13.0 | 13.0 | 87.0 | 113.5 |
+| rsadb `--server` | 12.6 | 12.4 | 92.9 | 165.5 |
+| adb, server running | 22.6 | 28.2 | 108.4 | 178.3 |
+| adb, no server yet | 246.0 | 259.8 | 328.1 | 396.4 |
+| adb_client CLI, direct TCP | 14.0 | fails (42 of 42) | fails (42 of 42) | 279.4 |
 
-Median wall time per command in milliseconds, 21 runs each, lower is better. rsadb 0.1.1 at `620296ef8fe7`, Google adb 37.0.1-15733141, adb_cli 4.0.1; Android 15 (sdk_gphone64_arm64, arm64-v8a) emulator on Apple M3 Max, macOS 27.2.
+Median wall time per command in milliseconds, 42 runs each, lower is better. rsadb 0.1.1 at `a8e2bbf1e5d8`, Google adb 37.0.1-15733141, adb_cli 4.0.1; Android 15 (sdk_gphone64_arm64, arm64-v8a) emulator on Apple M3 Max, macOS 27.2.
 <!-- END bench/summary.py -->
 
 ## What the numbers say
 
-* **Short commands.** A `shell` or `ls` through rsadb takes about half the time of the same command
-  through Google's `adb` with its server already running: rsadb opens one connection straight to
-  `adbd`, where `adb` asks its server, which relays to the device. With no server running yet, the
-  first `adb` command also starts the server and waits for the device (`wait-for-device`, which a
-  script needs; without it the command fails with "device offline").
-* **Pulling a file** takes less time with rsadb over a direct connection than with `adb`.
-* **Pushing a file is slower with rsadb over a direct connection**: about three times the time of
-  `adb`. rsadb sends one message at a time and waits for the device's acknowledgement before the
-  next, ADB's basic flow control. Through a running adb server (`--server`), where the server
-  does the writing, rsadb pushes as fast as `adb` itself, so the gap is in rsadb's own write path.
+Against Google's `adb` with its server already running, the fair baseline for a script that runs
+many commands, rsadb over a direct connection takes 0.58 of the time for `shell`, 0.46 for `ls`,
+0.80 for a 32 MiB push and 0.64 for a 32 MiB pull (medians above).
+
+* **Short commands.** rsadb opens one connection straight to `adbd`, where `adb` asks its server,
+  which relays to the device. With no server running yet, the first `adb` command also starts the
+  server and waits for the device (`wait-for-device`, which a script needs; without it the command
+  fails with "device offline").
+* **Pushing a file** took 305 ms at `620296ef8fe7`, about three times `adb`'s time, because rsadb
+  sent one 64 KiB message at a time and waited for the device's acknowledgement of each. It now
+  speaks `delayed_ack`, adbd's windowed flow control (32 MiB in flight instead of one message),
+  and sends 1 MiB messages: 87 ms here, less than `adb`.
+* **Push and pull are bound by the emulator, not the client.** Marginal cost per byte is the same
+  for both clients: in a spot check outside the results file (15 interleaved runs, same host),
+  going from 32 MiB to 128 MiB added 159 ms to an rsadb push and 172 ms to an `adb` push, about
+  600 MB/s each, and pushing to `/dev/null` on the device took as long as pushing to a file. On a
+  pull adbd chooses the message sizes, mostly 29 KiB and 36 KiB pieces of its 64 KiB chunks, and
+  delivered about 400 MB/s to rsadb and 310 MB/s to `adb`. During those transfers rsadb's own
+  CPU time was a fifth of the wall time. What is left between the two clients is the fixed cost
+  of a command, about 10 ms for rsadb and 20 ms for `adb`, so on a 32 MiB transfer the ratio
+  cannot approach the 2x of the short commands.
 * **`adb_client` 4.0.1** matches rsadb on `shell`, is slower on `pull`, and fails the other two
   operations on this emulator: every `push` stops with "Wrong command received OKAY", and `list`
-  returns 345 of the 451 entries in `/system/bin`. Failed runs are counted as failures, never as
+  returns 345 of the 449 entries in `/system/bin`. Failed runs are counted as failures, never as
   times.
 
 ## Method
@@ -64,6 +75,11 @@ python3 bench/run.py --rsadb target/release/rsadb --adb "$ANDROID_HOME/platform-
 python3 bench/summary.py bench/published/results.jsonl docs/BENCHMARKS.md
 ```
 
+The published file holds two such runs of the same build, made a quarter of an hour apart and
+concatenated (42 runs per cell), because the host's load changed between them and neither run
+alone is the fairer one. The results at `620296ef8fe7`, before the push change, are kept beside it
+in `bench/published/`.
+
 ## Limits
 
 * **One machine, one emulator.** The emulator runs on the same host, so there is no USB and no
@@ -71,5 +87,6 @@ python3 bench/summary.py bench/published/results.jsonl docs/BENCHMARKS.md
   as much as by the client.
 * **Not a library benchmark.** Each command is a new process with a new session. A program that
   keeps one rsadb `Session` open pays the connection cost once.
-* **The host was busy.** The machine was running other work during the run; the table reports
-  medians, and the per-run times are in the results file.
+* **The host was busy.** The machine was running other work during both runs (load average
+  between 12 and 50 on 16 cores); the table reports medians, and the per-run times are in the
+  results file.

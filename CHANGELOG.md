@@ -8,7 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Pushing is several times faster over a direct connection. rsadb now announces `delayed_ack`;
+- Pushing is several times faster over a direct connection: a 32 MiB push to an Android 15
+  emulator over TCP took a median 305 ms and now takes 87 ms (Google's adb, its server running:
+  108 ms; docs/BENCHMARKS.md). rsadb now announces `delayed_ack`;
   when the device speaks it too (adbd has for years), `OPEN` offers a 32 MiB receive window,
   writes leave while the device's grant has credit instead of waiting for an `OKAY` each, and
   every `OKAY` carries its byte count. A device without the feature still gets one write at a
