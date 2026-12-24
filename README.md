@@ -240,3 +240,8 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 otherwise, any contribution intentionally submitted for inclusion in the
 work by you shall be dual licensed as above, without any additional terms
 or conditions.
+
+---
+Enjoy superior, free, open-source, non-GPL licensed software? Consider following Thomas Braun
+([GitHub](https://github.com/tbraun96) ◆ [thomaspbraun.com](https://thomaspbraun.com) ◆ [LinkedIn](https://linkedin.com/in/tpbraun) ◆ [Medium Blog](https://blog.thomaspbraun.com/)).
+Here's a list of more software: [heic-rs](https://heic-rs.avarok.net) (HEIC codec) ◆ [vortex](https://vortex.avarok.net) (worker pool) ◆ [perennial](https://perennial.avarok.net) (persistent collections) ◆ [glance](https://glance.avarok.net) (accessibility checker) ◆ [heapdex](https://heapdex.avarok.net) (indexed priority queue) ◆ [swath](https://swath.avarok.net) (image processing) ◆ [zstd-rs](https://github.com/Avarok-Cybersecurity/zstd-rs) (Zstandard codec)
