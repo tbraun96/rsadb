@@ -1,0 +1,82 @@
+# GeoHarness builds, audits, gates and deploys rsadb.avarok.net with this file
+# (see .github/workflows/site.yml and https://github.com/Avarok-Cybersecurity/geoharness/blob/main/docs/config.md).
+# It sits at the repository root because the pages are generated from README.md and docs/, and
+# [content] sources may only name files inside the site directory.
+# GeoHarness rejects unknown keys and tables here (config.unknown_key), so the site generator's own
+# settings live in refresh.toml beside this file.
+
+[site]
+origin = "https://rsadb.avarok.net"
+name = "rsadb"
+language = "en"
+
+# rsadb is written by Thomas Braun and published by Avarok. The person's @id is the one
+# thomaspbraun.com declares (https://thomaspbraun.com/#person), so both sites name one entity.
+# GeoHarness's project generator requires kind = "person" with an organization.
+# sameAs is the one list of the author's profiles: the JSON-LD Person carries it, and the footer's
+# X link (rel="me") is its x.com entry, which GeoHarness's project generator requires.
+[identity]
+kind = "person"
+name = "Thomas Braun"
+url = "https://thomaspbraun.com"
+sameAs = ["https://github.com/tbraun96", "https://x.com/tbraun96"]
+organization = { name = "Avarok", url = "https://avarok.net" }
+
+# An open-source library's documentation is meant to be found, quoted and learned, as on
+# geo.avarok.net and thomaspbraun.com: search, answers and training are all allowed.
+[contentSignal]
+search = true
+aiInput = true
+aiTrain = true
+
+[[bots]]
+group = "search"
+tokens = ["Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"]
+allow = ["/"]
+
+[[bots]]
+group = "user"
+tokens = ["ChatGPT-User", "Claude-User", "Perplexity-User"]
+allow = ["/"]
+
+[[bots]]
+group = "training"
+tokens = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot"]
+allow = ["/"]
+
+[[bots]]
+group = "other"
+tokens = ["*"]
+allow = ["/"]
+
+# site-dist is gitignored, so each page is dated by the markdown it is generated from. GeoHarness's project generator
+# reads this table too: it fails when a page has no entry, and prints the same date on the page.
+# One route per markdown file: README.md is "/", docs/X.md is "/docs/x/" (lower case), for every
+# directory in refresh.toml docsDirs. "/docs/" lists every docs directory's files.
+[content]
+mainSelector = "main"
+
+[content.sources]
+"/" = ["README.md"]
+"/docs/" = ["docs/*.md"]
+"/docs/benchmarks/" = ["docs/BENCHMARKS.md"]
+"/docs/design/" = ["docs/DESIGN.md"]
+"/docs/compat/" = ["docs/COMPAT.md"]
+"/docs/architecture/" = ["docs/architecture.md"]
+"/docs/protocol/" = ["docs/protocol.md"]
+
+# Cloudflare injects the Web Analytics beacon on avarok.net; admit it in the CSP instead of failing
+# on it (the choice geo.avarok.net makes on the same zone).
+[analytics]
+cloudflareWebAnalytics = true
+
+[llms]
+summary = "rsadb is a pure-Rust Android Debug Bridge (ADB) client library and CLI. It talks to adbd on the phone directly over USB (through the nusb crate) or TCP, with no adb binary, no adb server, no libusb and no C toolchain, and can also drive a running Google adb server. Async on Tokio, #![forbid(unsafe_code)], MIT OR Apache-2.0, Rust 1.85."
+
+[[llms.sections]]
+title = "Project"
+routes = ["/"]
+
+[[llms.sections]]
+title = "Docs"
+routes = ["/docs/", "/docs/design/", "/docs/compat/", "/docs/architecture/", "/docs/protocol/"]

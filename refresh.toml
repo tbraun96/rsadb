@@ -1,0 +1,76 @@
+# GeoHarness reads this file for its project generator (adapter project). Values the template cannot derive.
+contact = "contact@avarok.net"
+docsDirs = ["docs"]
+docsDescription = "The {name} documentation: benchmarks against Google's adb and adb_client, design and API tour, compatibility, architecture and the ADB wire protocol as {name} speaks it."
+homeCards = ["How it works", "What this does not prove"]
+
+[software]
+programmingLanguage = ["Rust"]
+applicationSubCategory = "Rust library"
+
+[hero]
+headline = "The Android Debug Bridge, in pure Rust."
+lede = "Straight to adbd over USB or TCP. No adb binary, no server on port 5037, no libusb, no C toolchain. A library and a CLI, async on Tokio, MIT OR Apache-2.0."
+actions = [
+  { label = "Get started", href = "/#quick-start" },
+  { label = "Compatibility", href = "/docs/compat/" },
+]
+migration = [
+  "// from shelling out to adb, to a typed call",
+  "- let out = Command::new(\"adb\").args([\"shell\", \"getprop\", \"ro.product.model\"]).output()?;",
+  "+ let model = device.getprop(\"ro.product.model\").await?;",
+]
+
+[[stats]]
+label = "faster shell commands than adb"
+sub = "{ours} vs {theirs} ms per `shell echo` · adb's server already running · Android 15 emulator"
+from = { file = "bench/published/0.1.1-620296ef8fe7.jsonl", key = "impl", where = { table = "cli", op = "shell" }, metric = "ms", ours = "rsadb-tcp", theirs = "adb-warm", better = "lower" }
+
+[[stats]]
+label = "faster directory listings than adb"
+sub = "{ours} vs {theirs} ms per `ls /system/bin` · adb's server already running"
+from = { file = "bench/published/0.1.1-620296ef8fe7.jsonl", key = "impl", where = { table = "cli", op = "ls" }, metric = "ms", ours = "rsadb-tcp", theirs = "adb-warm", better = "lower" }
+
+[[stats]]
+label = "unsafe code"
+sub = "#![forbid(unsafe_code)] in the crate"
+value = "0"
+
+[bench]
+file = "bench/published/0.1.1-620296ef8fe7.jsonl"
+key = "impl"
+where = { table = "cli", op = "push" }
+metric = "ms"
+title = "Pushing one 32 MiB file: rsadb is slower over a direct connection"
+caption = "One process per command against an Android 15 emulator on an Apple M3 Max, median of {runs} runs. Directly over TCP, rsadb waits for each message's acknowledgement before sending the next; through Google's adb server (--server) it pushes as fast as adb. adb_client 4.0.1 failed every push. Method and all operations in docs/BENCHMARKS.md."
+unit = "milliseconds per push, lower is better"
+rows = [
+  { match = "rsadb-tcp", label = "rsadb, direct TCP", ours = true },
+  { match = "rsadb-server", label = "rsadb --server", ours = true },
+  { match = "adb-warm", label = "adb, server running", ours = false },
+  { match = "adb-cold", label = "adb, no server yet", ours = false },
+]
+
+[[nav]]
+label = "Docs"
+href = "/docs/"
+
+[[nav]]
+label = "Benchmarks"
+href = "/docs/benchmarks/"
+
+[[nav]]
+label = "Compatibility"
+href = "/docs/compat/"
+
+[[nav]]
+label = "GitHub"
+href = "{repo}"
+
+[[nav]]
+label = "crates.io"
+href = "{registry}"
+
+[[nav]]
+label = "API"
+href = "{apiDocs}"

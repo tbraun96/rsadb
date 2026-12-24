@@ -25,7 +25,7 @@ no libusb, no C toolchain.
 [Quick start](#quick-start) &nbsp;·&nbsp;
 [Compatibility](#compatibility) &nbsp;·&nbsp;
 [Questions](#questions-people-ask) &nbsp;·&nbsp;
-[Avarok](https://avarok.net)
+[Avarok](https://avarok.net) &nbsp;·&nbsp; Website: [rsadb.avarok.net](https://rsadb.avarok.net)
 
 </div>
 
@@ -96,6 +96,12 @@ println!("{:?}", device.list_dir("/sdcard").await?);
 # Ok(()) }
 ```
 
+Shelling out to `adb` becomes a typed call:
+```diff
+- let out = Command::new("adb").args(["shell", "getprop", "ro.product.model"]).output()?;
++ let model = device.getprop("ro.product.model").await?;
+```
+
 ### CLI
 
 ```sh
@@ -136,8 +142,7 @@ the adb server (`--server`) it is as fast as `adb`.
 * **The comparison table is not a test.** Rows for other crates in
   [docs/COMPAT.md](docs/COMPAT.md#how-it-compares) reflect their public
   documentation, not runs of them.
-* **Not a drop-in for the `adb` binary.** The CLI covers the commands
-  listed above; no external suite checks it against Google's `adb`.
+* **Not a drop-in for the `adb` binary.** No external suite checks the CLI against Google's `adb`.
 
 ## Limitations
 
@@ -220,9 +225,6 @@ be able to open the USB device node.
 
 **Will my phone ask again?** Not if you reuse `~/.android/adbkey`; that is
 the default and the encoding matches adb's exactly.
-
-**Can I use it from a blocking program?** Wrap calls in a tokio runtime
-(`Runtime::block_on`).
 
 **Can I use it in a commercial or closed-source project?** Yes, under the
 terms of either licence: MIT or Apache-2.0.
