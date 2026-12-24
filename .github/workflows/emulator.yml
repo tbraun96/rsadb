@@ -49,4 +49,4 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          script: cargo test --features emulator --test emulator -- --test-threads=1
+          script: cargo test --features emulator --test emulator -- --ignored --test-threads=1

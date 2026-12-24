@@ -1,6 +1,6 @@
 //! Tests against a real `adbd`: an Android emulator reached over TCP.
 //!
-//! Run with: `RSADB_EMULATOR=127.0.0.1:5555 cargo test --features emulator --test emulator -- --test-threads=1`
+//! Run with: `RSADB_EMULATOR=127.0.0.1:5555 cargo test --features emulator --test emulator -- --ignored --test-threads=1`
 //! CI boots an emulator for this (`.github/workflows/emulator.yml`). The host key is the default
 //! one (`~/.android/adbkey`), which the emulator trusts when Google's adb created it before boot.
 
@@ -38,6 +38,7 @@ fn pseudo_random(len: usize) -> Vec<u8> {
 }
 
 #[tokio::test]
+#[ignore = "needs an Android emulator (RSADB_EMULATOR)"]
 async fn reports_properties_and_features() {
     let device = connect().await;
     let sdk: u32 = device
@@ -52,6 +53,7 @@ async fn reports_properties_and_features() {
 }
 
 #[tokio::test]
+#[ignore = "needs an Android emulator (RSADB_EMULATOR)"]
 async fn shell_separates_streams_and_returns_exit_codes() {
     let device = connect().await;
     let out = device
@@ -69,6 +71,7 @@ async fn shell_separates_streams_and_returns_exit_codes() {
 }
 
 #[tokio::test]
+#[ignore = "needs an Android emulator (RSADB_EMULATOR)"]
 async fn shell_survives_commands_that_exit_before_reading_stdin() {
     let device = connect().await;
     for i in 0..50 {
@@ -79,6 +82,7 @@ async fn shell_survives_commands_that_exit_before_reading_stdin() {
 }
 
 #[tokio::test]
+#[ignore = "needs an Android emulator (RSADB_EMULATOR)"]
 async fn push_and_pull_round_trip_bytes() {
     let device = connect().await;
     let data = pseudo_random(8 * 1024 * 1024 + 7);
@@ -90,6 +94,7 @@ async fn push_and_pull_round_trip_bytes() {
 }
 
 #[tokio::test]
+#[ignore = "needs an Android emulator (RSADB_EMULATOR)"]
 async fn lists_a_directory_like_the_shell_does() {
     let device = connect().await;
     let listed = device.list_dir("/system/bin").await.unwrap();
@@ -104,6 +109,7 @@ async fn lists_a_directory_like_the_shell_does() {
 }
 
 #[tokio::test]
+#[ignore = "needs an Android emulator (RSADB_EMULATOR)"]
 async fn screencap_is_a_png() {
     let device = connect().await;
     let png = device.screencap().await.unwrap();
