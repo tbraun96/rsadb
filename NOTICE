@@ -15,8 +15,4 @@ docs/protocol.md is an independent description written from those files;
 nothing in it, and no code in this crate, is copied from them.
 
 The brand assets under assets/ (the mark in mark.svg and mark-ondark.svg, and
-the social preview) are CertifiedCopy's (https://certified.sh), used here by
-its own authors; the mark is not licensed for other people's use.
-assets/fonts/ holds three IBM Plex web fonts, used only to render the social
-preview image; IBM Plex is licensed under the SIL Open Font License 1.1, whose
-text is beside them in assets/fonts/LICENSE-IBM-Plex.txt.
+the social preview) are rsadb's own.

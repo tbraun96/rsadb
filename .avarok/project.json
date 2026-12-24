@@ -1,0 +1,9 @@
+{
+  "$schema": "https://github.com/Avarok-Cybersecurity/avarok-map/schema/project-manifest.schema.json",
+  "name": "rsadb",
+  "headline": "The Android Debug Bridge, in pure Rust.",
+  "category": "performance",
+  "status": "launched",
+  "logo": "assets/mark-ondark.svg",
+  "packages": [{ "registry": "crates.io", "name": "rsadb" }]
+}

@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/mark-ondark.svg">
-  <img src="assets/mark.svg" alt="CertifiedCopy" height="72">
+  <img src="assets/mark.svg" alt="rsadb" height="72">
 </picture>
 
 # rsadb
@@ -12,14 +12,13 @@
 Straight to `adbd` over USB or TCP. No `adb` binary, no server on port 5037,
 no libusb, no C toolchain.
 
-[![crates.io](https://img.shields.io/crates/v/rsadb.svg?style=flat-square&color=12B981)](https://crates.io/crates/rsadb)
+[![crates.io](https://img.shields.io/crates/v/rsadb.svg?style=flat-square&color=b23a0a)](https://crates.io/crates/rsadb)
 [![docs.rs](https://img.shields.io/docsrs/rsadb?style=flat-square)](https://docs.rs/rsadb)
 [![CI](https://img.shields.io/github/actions/workflow/status/tbraun96/rsadb/ci.yml?style=flat-square&label=CI)](https://github.com/tbraun96/rsadb/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
-[![unsafe](https://img.shields.io/badge/unsafe-forbidden-12B981.svg?style=flat-square)](docs/DESIGN.md#why-pure-rust)
+[![unsafe](https://img.shields.io/badge/unsafe-forbidden-b23a0a.svg?style=flat-square)](docs/DESIGN.md#why-pure-rust)
 [![MSRV](https://img.shields.io/badge/MSRV-1.85-6E6880.svg?style=flat-square)](#compatibility)
 
-[**certified.sh**](https://certified.sh) &nbsp;·&nbsp;
 [Docs](https://docs.rs/rsadb) &nbsp;·&nbsp;
 [Quick start](#quick-start) &nbsp;·&nbsp;
 [Compatibility](#compatibility) &nbsp;·&nbsp;
