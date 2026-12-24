@@ -59,6 +59,7 @@ mainSelector = "main"
 [content.sources]
 "/" = ["README.md"]
 "/docs/" = ["docs/*.md"]
+"/docs/benchmarks/" = ["docs/BENCHMARKS.md"]
 "/docs/design/" = ["docs/DESIGN.md"]
 "/docs/compat/" = ["docs/COMPAT.md"]
 "/docs/architecture/" = ["docs/architecture.md"]
