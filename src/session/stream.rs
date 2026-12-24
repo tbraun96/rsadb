@@ -13,16 +13,20 @@ pub(super) type Outbox = UnboundedSender<Message>;
 
 /// An open service stream on a [`super::Session`].
 ///
-/// Writes obey ADB flow control: each `A_WRTE` waits for the device's
-/// `A_OKAY` before the next one leaves. Reads acknowledge each received
-/// `A_WRTE` once the caller has taken the chunk, so the device never has more
-/// than one payload in flight towards us.
+/// Writes obey ADB flow control. When both sides speak `delayed_ack`, writes
+/// leave while the device's window has credit and each `A_OKAY` returns the
+/// bytes it consumed, so many `A_WRTE`s are in flight at once. Otherwise each
+/// `A_WRTE` waits for the device's `A_OKAY` before the next one leaves.
+///
+/// Reads acknowledge each received `A_WRTE` once the caller has taken the
+/// chunk (with its byte count under `delayed_ack`).
 pub struct Stream {
     state: Arc<StreamState>,
     data_rx: UnboundedReceiver<Bytes>,
     outbox: Outbox,
     registry: Arc<Registry>,
     max_payload: usize,
+    delayed_ack: bool,
 }
 
 impl std::fmt::Debug for Stream {
@@ -42,6 +46,7 @@ impl Stream {
         outbox: Outbox,
         registry: Arc<Registry>,
         max_payload: u32,
+        delayed_ack: bool,
     ) -> Self {
         Self {
             state,
@@ -49,6 +54,7 @@ impl Stream {
             outbox,
             registry,
             max_payload: max_payload as usize,
+            delayed_ack,
         }
     }
 
@@ -75,6 +81,14 @@ impl Stream {
     }
 
     async fn write_chunk(&mut self, chunk: Bytes) -> Result<()> {
+        if self.delayed_ack {
+            if !self.state.wait_credit().await {
+                return Err(Error::StreamClosed);
+            }
+            let (local, remote) = self.ids()?;
+            self.state.spend(chunk.len());
+            return self.post(Message::new(Command::Write, local, remote, chunk));
+        }
         let (local, remote) = self.ids()?;
         let seen = self.state.acks();
         self.post(Message::new(Command::Write, local, remote, chunk))?;
@@ -105,7 +119,14 @@ impl Channel for Stream {
             return Ok(None);
         };
         if let Ok((local, remote)) = self.ids() {
-            self.post(Message::empty(Command::Okay, local, remote))?;
+            let consumed = if self.delayed_ack {
+                let n = i32::try_from(chunk.len())
+                    .map_err(|_| Error::protocol("A_WRTE payload longer than i32::MAX"))?;
+                Bytes::copy_from_slice(&n.to_le_bytes())
+            } else {
+                Bytes::new()
+            };
+            self.post(Message::new(Command::Okay, local, remote, consumed))?;
         }
         Ok(Some(chunk))
     }

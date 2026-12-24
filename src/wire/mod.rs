@@ -20,6 +20,9 @@ pub const VERSION_SKIP_CHECKSUM: u32 = 0x0100_0001;
 pub const MAX_PAYLOAD: u32 = 1024 * 1024;
 /// Payload limit assumed when a legacy peer sends `arg1 == 0` in its `A_CNXN`.
 pub const LEGACY_MAX_PAYLOAD: u32 = 256 * 1024;
+/// Receive window we grant per stream when both sides speak `delayed_ack`
+/// (`INITIAL_DELAYED_ACK_BYTES` in AOSP `adb.h`).
+pub const INITIAL_DELAYED_ACK_BYTES: u32 = 32 * 1024 * 1024;
 
 /// `A_AUTH` sub-type: device offers a random 20-byte token to sign.
 pub const AUTH_TOKEN: u32 = 1;

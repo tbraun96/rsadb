@@ -2,7 +2,7 @@
 
 use bytes::Bytes;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -17,6 +17,10 @@ pub(super) struct StreamState {
     pub closed: AtomicBool,
     /// Number of `A_OKAY`s received (the first one carries the remote id).
     acks: AtomicU64,
+    /// With `delayed_ack`: bytes we may still write (AOSP `available_send_bytes`). It starts at
+    /// zero, the device's first `A_OKAY` grants the window, and it can go negative because a write
+    /// may leave while any credit remains.
+    credit: AtomicI64,
     /// Signalled on every `A_OKAY` and on close; waiters re-check state after each wake.
     pub wake: Notify,
     /// Incoming payloads; `None` once the device closed the stream.
@@ -35,9 +39,14 @@ impl StreamState {
     }
 
     /// Record an `A_OKAY` (adopting `remote_id` if this is the first) and wake the owner.
-    pub fn ack(&self, remote_id: u32) {
+    ///
+    /// `acked_bytes` is the byte count a `delayed_ack` peer puts in the payload.
+    pub fn ack(&self, remote_id: u32, acked_bytes: Option<i32>) {
         if self.remote().is_none() {
             self.remote_id.store(remote_id, Ordering::Release);
+        }
+        if let Some(n) = acked_bytes {
+            self.credit.fetch_add(i64::from(n), Ordering::AcqRel);
         }
         self.acks.fetch_add(1, Ordering::AcqRel);
         self.wake.notify_one();
@@ -54,6 +63,25 @@ impl StreamState {
             }
             self.wake.notified().await;
         }
+    }
+
+    /// Wait until there is write credit; `false` if the stream closed first.
+    pub async fn wait_credit(&self) -> bool {
+        loop {
+            if self.is_closed() {
+                return false;
+            }
+            if self.credit.load(Ordering::Acquire) > 0 {
+                return true;
+            }
+            self.wake.notified().await;
+        }
+    }
+
+    /// Charge a write of `len` bytes against the credit.
+    pub fn spend(&self, len: usize) {
+        let len = i64::try_from(len).unwrap_or(i64::MAX);
+        self.credit.fetch_sub(len, Ordering::AcqRel);
     }
 
     /// Remote id, or `None` while the open is pending.
@@ -112,6 +140,7 @@ impl Registry {
             remote_id: AtomicU32::new(0),
             closed: AtomicBool::new(false),
             acks: AtomicU64::new(0),
+            credit: AtomicI64::new(0),
             wake: Notify::new(),
             data_tx: Mutex::new(Some(tx)),
         });

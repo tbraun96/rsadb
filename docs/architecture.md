@@ -51,13 +51,18 @@ below it.
                         CLSE → mark closed, drop the queue
 ```
 
-* `Stream::send` posts a `WRTE` and waits until the acknowledgement counter
-  moves past the value it saw before posting. Counting rather than
-  signalling matters: an `OKAY` immediately followed by `CLSE` (what
-  `sync:` does after `QUIT`) must read as "written, then closed", not as
-  "closed while writing".
+* With `delayed_ack` negotiated, `Stream::send` waits only while the
+  stream's credit (the device's grant plus the byte counts its `OKAY`s
+  return, minus what was sent) is not above zero, then posts the `WRTE` and
+  charges it. Many writes are in flight at once.
+* Without it, `Stream::send` posts a `WRTE` and waits until the
+  acknowledgement counter moves past the value it saw before posting.
+  Counting rather than signalling matters: an `OKAY` immediately followed by
+  `CLSE` (what `sync:` does after `QUIT`) must read as "written, then
+  closed", not as "closed while writing".
 * `Stream::recv` sends the `OKAY` for a received payload only after the
-  caller has taken it, so back-pressure reaches the device.
+  caller has taken it (with its byte count under `delayed_ack`), so
+  back-pressure reaches the device.
 * Dropping a `Stream` sends `CLSE`; dropping the `Session` aborts both
   tasks and closes every stream.
 

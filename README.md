@@ -125,10 +125,10 @@ by the device, 7 the device reported a failure.
 One command per process against an Android 15 emulator, 21 runs each, compared
 with Google's `adb` and the `adb_client` CLI ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 has the table, the method and the raw results). With adb's server already
-running, rsadb's `shell` and `ls` take about half the time, and a 32 MiB pull
-is faster too. A 32 MiB push over a direct connection takes about three
-times as long, because rsadb waits for each message's acknowledgement; through
-the adb server (`--server`) it is as fast as `adb`.
+running, rsadb's `shell` and `ls` take about half the time, a 32 MiB pull
+takes two thirds and a 32 MiB push four fifths. Pushes and pulls are bound by
+the emulator, which moves bytes at the same rate for both clients; rsadb's
+advantage there is the shorter fixed cost of a command.
 
 ## What this does not prove
 

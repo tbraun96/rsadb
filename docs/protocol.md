@@ -80,8 +80,8 @@ host                                            device
 `recovery`, `sideload` or `bootloader`. Devices send `ro.product.name`,
 `ro.product.model`, `ro.product.device` and `features=` (comma separated).
 rsadb announces `shell_v2,cmd,stat_v2,ls_v2,apex,abb,abb_exec,
-fixed_push_mkdir,fixed_push_symlink_timestamp` and adapts to whatever the
-device advertises back.
+fixed_push_mkdir,fixed_push_symlink_timestamp,delayed_ack` and adapts to
+whatever the device advertises back.
 
 ### 2.2 The public key (`adbkey.pub`)
 
@@ -117,11 +117,33 @@ host                                  device
  |  <--- CLSE(42, 7)                   |   end of stream
 ```
 
-Flow control is one payload in flight per direction: a sender must not
-issue another `WRTE` on a stream until the previous one was `OKAY`ed. rsadb
-enforces this on writes and, on reads, acknowledges a payload only once the
-caller has taken it, so a slow consumer bounds the device's memory use to a
-single payload per stream.
+Flow control comes in two forms, chosen by the banners.
+
+* **Without `delayed_ack`** (the original protocol): one payload in flight per
+  direction. A sender must not issue another `WRTE` on a stream until the
+  previous one was `OKAY`ed.
+* **With `delayed_ack`** (both banners list the feature; adbd has for years,
+  and rsadb announces it): `OPEN`'s `arg1` is the opener's receive window in
+  bytes, and every `OKAY` carries a 4-byte little-endian count of the bytes
+  the receiver consumed. The reply to `OPEN` carries the other side's window
+  (adbd grants 32 MiB). A side may send a `WRTE` while its credit, the window
+  plus the counts received minus the bytes sent, is above zero. adbd rejects an
+  `OPEN` whose `arg1` disagrees with the negotiated mode, and ignores an
+  `OKAY` without the count. This is AOSP's `available_send_bytes`
+  (`adb.cpp`, `sockets.cpp`).
+
+```
+host                                       device   (both speak delayed_ack)
+ | OPEN(local=7, 32 MiB, "sync:\0")  --->  |
+ |  <--- OKAY(42, 7, [32 MiB])              |   the device's grant
+ | WRTE(7, 42, 1 MiB) WRTE … WRTE  --->     |   no waiting while credit lasts
+ |  <--- OKAY(42, 7, [1 MiB]) …             |   credit returns as adbd flushes
+```
+
+rsadb keeps to whichever the device speaks: windowed writes with
+`delayed_ack`, one `WRTE` at a time without it. On reads it acknowledges a
+payload only once the caller has taken it, so a slow consumer bounds the
+device's lead to the window it granted (one payload without `delayed_ack`).
 
 `CLSE` needs no reply. A `CLSE` with `arg0 == 0` in reply to `OPEN` means
 the service was refused (`Error::ServiceRefused`).

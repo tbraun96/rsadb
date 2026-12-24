@@ -36,8 +36,19 @@ fn dispatch(registry: &Registry, outbox: &Outbox, msg: Message) -> Result<()> {
     let local_id = msg.arg1;
     match msg.command {
         Command::Okay => {
+            // A `delayed_ack` peer appends the number of bytes it consumed (AOSP `send_ready`).
+            let acked_bytes = match msg.payload.len() {
+                0 => None,
+                4 => Some(i32::from_le_bytes([
+                    msg.payload[0],
+                    msg.payload[1],
+                    msg.payload[2],
+                    msg.payload[3],
+                ])),
+                n => return Err(Error::protocol(format!("A_OKAY with a {n}-byte payload"))),
+            };
             if let Some(stream) = registry.get(local_id) {
-                stream.ack(remote_id);
+                stream.ack(remote_id, acked_bytes);
             } else {
                 debug!(local_id, "OKAY for unknown stream");
             }

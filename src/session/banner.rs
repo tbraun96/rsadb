@@ -7,8 +7,11 @@
 use std::collections::BTreeMap;
 
 /// Features this crate announces in its own banner.
-pub const HOST_FEATURES: &str =
-    "shell_v2,cmd,stat_v2,ls_v2,apex,abb,abb_exec,fixed_push_mkdir,fixed_push_symlink_timestamp";
+pub const HOST_FEATURES: &str = "shell_v2,cmd,stat_v2,ls_v2,apex,abb,abb_exec,fixed_push_mkdir,\
+fixed_push_symlink_timestamp,delayed_ack";
+
+/// Windowed flow control: `A_OPEN` carries a receive window and `A_OKAY` a byte count.
+pub const FEATURE_DELAYED_ACK: &str = "delayed_ack";
 
 /// A parsed `A_CNXN` banner.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -50,6 +53,11 @@ impl Banner {
         format!("host::features={HOST_FEATURES}")
     }
 
+    /// Whether this crate announces `feature` in its own banner.
+    pub fn host_has_feature(feature: &str) -> bool {
+        HOST_FEATURES.split(',').any(|f| f == feature)
+    }
+
     /// Whether the peer advertised `feature`.
     pub fn has_feature(&self, feature: &str) -> bool {
         self.features.iter().any(|f| f == feature)
@@ -88,6 +96,8 @@ mod tests {
         assert_eq!(b.features, vec!["shell_v2", "cmd"]);
         assert!(b.has_feature("cmd"));
         assert!(!b.has_feature("abb"));
+        assert!(Banner::host_has_feature(super::FEATURE_DELAYED_ACK));
+        assert!(!Banner::host_has_feature("fixed_push"));
         assert_eq!(Banner::parse(&b.to_wire()), b);
     }
 

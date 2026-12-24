@@ -6,7 +6,7 @@
 
 - Implements the ADB transport protocol: 24-byte little-endian headers (`CNXN`, `AUTH`, `OPEN`, `OKAY`, `WRTE`, `CLSE`, `STLS`), version 0x01000001, 1 MiB payloads, checksum only for legacy peers.
 - RSA host-key authentication compatible with Google adb: reads or creates `~/.android/adbkey`, encodes `adbkey.pub` in Android's `RSAPublicKey` layout (`len=64`, `n0inv`, `n`, `rr=R^2 mod n`, `e`), signs the 20-byte token with PKCS#1 v1.5 + SHA-1 DigestInfo, offers the key and waits for the user's "Allow USB debugging?" tap (`Error::Unauthorized` on timeout).
-- Multiplexed streams with one-write-in-flight flow control; reads are acknowledged after the caller consumes them.
+- Multiplexed streams with windowed flow control when the device speaks `delayed_ack` (OPEN carries a receive window, OKAY a byte count) and one write in flight otherwise; reads are acknowledged after the caller consumes them.
 - Services: `shell:` (raw), `shell,v2:` (stdin/stdout/stderr/exit frames), `exec:`, `sync:` (`LIST`/`LIS2`, `STAT`/`STA2`, `RECV`/`RCV2`, `SEND`/`SND2`, 64 KiB `DATA` chunks), `reboot:`.
 - Typed `Device<C>` helpers: `getprop`, `getprops`, `shell`, `exec`, `screencap` (PNG), `list_dir`, `stat`, `pull` (stream of chunks), `pull_to_file`, `push_file`, `push_bytes`, `content_query` (rows as `BTreeMap<String,String>`, last column may contain ", "; row count cross-checked), `reboot`.
 - `host::HostClient`: `host:version`, `host:devices-l`, `host:track-devices`, `host:transport:<serial>` then any service, for machines where Android Studio owns the USB interface.

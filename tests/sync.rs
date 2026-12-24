@@ -176,3 +176,23 @@ async fn one_sync_stream_serves_many_requests() {
     assert_eq!(sync.stat("/sdcard/again.txt").await.unwrap().size, 5);
     sync.quit().await.unwrap();
 }
+
+#[tokio::test]
+async fn push_sizes_at_batch_boundaries() {
+    // A push batch is 16 records of 65 528 content bytes; empty, exactly one batch and one byte
+    // either side of it must all arrive whole.
+    let batch: usize = 16 * 65_528;
+    for len in [0, 1, batch - 1, batch, batch + 1, 2 * batch] {
+        let (fake, device) = connect(FakeConfig::trusting(host_key())).await;
+        let data: Vec<u8> = (0..len).map(|i| u8::try_from(i % 249).unwrap()).collect();
+        device
+            .push_bytes(&data, "/sdcard/edge.bin", 0o100_644, 9)
+            .await
+            .unwrap();
+        assert_eq!(
+            fake.shared.fs.lock().unwrap().read("/sdcard/edge.bin"),
+            Some(&data[..]),
+            "len {len}"
+        );
+    }
+}

@@ -24,12 +24,12 @@ migration = [
 [[stats]]
 label = "faster shell commands than adb"
 sub = "{ours} vs {theirs} ms per `shell echo` · adb's server already running · Android 15 emulator"
-from = { file = "bench/published/0.1.1-620296ef8fe7.jsonl", key = "impl", where = { table = "cli", op = "shell" }, metric = "ms", ours = "rsadb-tcp", theirs = "adb-warm", better = "lower" }
+from = { file = "bench/published/0.1.1-a8e2bbf1e5d8.jsonl", key = "impl", where = { table = "cli", op = "shell" }, metric = "ms", ours = "rsadb-tcp", theirs = "adb-warm", better = "lower" }
 
 [[stats]]
 label = "faster directory listings than adb"
 sub = "{ours} vs {theirs} ms per `ls /system/bin` · adb's server already running"
-from = { file = "bench/published/0.1.1-620296ef8fe7.jsonl", key = "impl", where = { table = "cli", op = "ls" }, metric = "ms", ours = "rsadb-tcp", theirs = "adb-warm", better = "lower" }
+from = { file = "bench/published/0.1.1-a8e2bbf1e5d8.jsonl", key = "impl", where = { table = "cli", op = "ls" }, metric = "ms", ours = "rsadb-tcp", theirs = "adb-warm", better = "lower" }
 
 [[stats]]
 label = "unsafe code"
@@ -37,12 +37,12 @@ sub = "#![forbid(unsafe_code)] in the crate"
 value = "0"
 
 [bench]
-file = "bench/published/0.1.1-620296ef8fe7.jsonl"
+file = "bench/published/0.1.1-a8e2bbf1e5d8.jsonl"
 key = "impl"
 where = { table = "cli", op = "push" }
 metric = "ms"
-title = "Pushing one 32 MiB file: rsadb is slower over a direct connection"
-caption = "One process per command against an Android 15 emulator on an Apple M3 Max, median of {runs} runs. Directly over TCP, rsadb waits for each message's acknowledgement before sending the next; through Google's adb server (--server) it pushes as fast as adb. adb_client 4.0.1 failed every push. Method and all operations in docs/BENCHMARKS.md."
+title = "Pushing one 32 MiB file"
+caption = "One process per command against an Android 15 emulator on an Apple M3 Max, median of {runs} runs. rsadb keeps up to 32 MiB in flight with adbd's delayed_ack flow control; the emulator moves bytes at the same rate for every client, so the difference is each command's fixed cost. adb_client 4.0.1 failed every push. Method and all operations in docs/BENCHMARKS.md."
 unit = "milliseconds per push, lower is better"
 rows = [
   { match = "rsadb-tcp", label = "rsadb, direct TCP", ours = true },
