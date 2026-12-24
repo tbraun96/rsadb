@@ -1,5 +1,4 @@
 /target
 *.bak
 .DS_Store
-site/dist/
-site/node_modules/
+site-dist/
