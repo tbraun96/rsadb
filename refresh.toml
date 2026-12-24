@@ -1,0 +1,70 @@
+# site/build.mjs reads this file (GeoHarness does not). Values the template cannot derive.
+contact = "contact@avarok.net"
+docsDirs = ["docs"]
+docsDescription = "The {name} documentation: design and API tour, compatibility, architecture and the ADB wire protocol as {name} speaks it."
+homeCards = ["How it works", "What this does not prove"]
+
+# rsadb is not a drop-in for another package; this names the program whose role it takes (the ADB
+# host) for the site's placeholders. version is the ADB protocol version both speak
+# (docs/protocol.md); nothing on the pages prints it.
+[replaces]
+name = "adb"
+version = "0x01000001"
+license = "Apache-2.0"
+
+[software]
+programmingLanguage = ["Rust"]
+applicationSubCategory = "Rust library"
+
+# rsadb's accent (assets/palette.json), the frames colour of assets/mark.svg / mark-ondark.svg.
+[accent]
+light = "#a8186f"
+dark = "#f47cc7"
+
+[hero]
+headline = "The Android Debug Bridge, in pure Rust."
+lede = "Straight to adbd over USB or TCP. No adb binary, no server on port 5037, no libusb, no C toolchain. A library and a CLI, async on Tokio, MIT OR Apache-2.0."
+actions = [
+  { label = "Get started", href = "/#quick-start" },
+  { label = "Compatibility", href = "/docs/compat/" },
+]
+migration = [
+  "// from shelling out to adb, to a typed call",
+  "- let out = Command::new(\"adb\").args([\"shell\", \"getprop\", \"ro.product.model\"]).output()?;",
+  "+ let model = device.getprop(\"ro.product.model\").await?;",
+]
+
+[[stats]]
+label = "unsafe code"
+sub = "#![forbid(unsafe_code)] in the crate"
+value = "0"
+
+[[stats]]
+label = "payload per message"
+sub = "protocol 0x01000001 · 256 KiB for legacy peers"
+value = "1 MiB"
+
+[[stats]]
+label = "minimum Rust"
+sub = "CI on Linux, macOS and Windows · stable and 1.85"
+value = "1.85"
+
+[[nav]]
+label = "Docs"
+href = "/docs/"
+
+[[nav]]
+label = "Compatibility"
+href = "/docs/compat/"
+
+[[nav]]
+label = "GitHub"
+href = "{repo}"
+
+[[nav]]
+label = "crates.io"
+href = "{registry}"
+
+[[nav]]
+label = "API"
+href = "{apiDocs}"

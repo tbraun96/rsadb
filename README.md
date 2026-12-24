@@ -23,7 +23,7 @@ no libusb, no C toolchain.
 [Quick start](#quick-start) &nbsp;·&nbsp;
 [Compatibility](#compatibility) &nbsp;·&nbsp;
 [Questions](#questions-people-ask) &nbsp;·&nbsp;
-[Avarok](https://avarok.net)
+[Avarok](https://avarok.net) &nbsp;·&nbsp; Website: [rsadb.avarok.net](https://rsadb.avarok.net)
 
 </div>
 
@@ -94,6 +94,12 @@ println!("{:?}", device.list_dir("/sdcard").await?);
 # Ok(()) }
 ```
 
+Shelling out to `adb` becomes a typed call:
+```diff
+- let out = Command::new("adb").args(["shell", "getprop", "ro.product.model"]).output()?;
++ let model = device.getprop("ro.product.model").await?;
+```
+
 ### CLI
 
 ```sh
@@ -129,8 +135,7 @@ Google's `adb` or any other crate.
 * **The comparison table is not a test.** Rows for other crates in
   [docs/COMPAT.md](docs/COMPAT.md#how-it-compares) reflect their public
   documentation, not runs of them.
-* **Not a drop-in for the `adb` binary.** The CLI covers the commands
-  listed above; no external suite checks it against Google's `adb`.
+* **Not a drop-in for the `adb` binary.** No external suite checks the CLI against Google's `adb`.
 
 ## Limitations
 
