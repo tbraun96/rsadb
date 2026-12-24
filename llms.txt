@@ -41,7 +41,9 @@ Feature flags: `usb`, `tcp`, `host-client`, `cli` (all default), `hardware` (ign
 
 ## Files
 
-- README.md: overview, quick start, comparison, security notes, roadmap.
+- README.md: overview, quick start, what the tests do not prove, limitations, compatibility, security notes, questions.
+- docs/DESIGN.md: why pure Rust, API tour, feature flags, how it is tested.
+- docs/COMPAT.md: Rust versions, platforms, devices, implemented services, comparison with other ADB clients.
 - docs/protocol.md: wire protocol, handshake, pubkey layout, shell v2, sync.
 - docs/architecture.md: module layout and session internals.
 - tests/common/fake: in-process device emulator used by the tests.

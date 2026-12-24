@@ -24,6 +24,7 @@ exclude = [
     "assets/fonts/",
     "assets/og-image.png",
     "assets/og-image.html",
+    "assets/og-image.svg",
 ]
 
 [package.metadata.docs.rs]

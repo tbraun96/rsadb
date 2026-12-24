@@ -1,0 +1,22 @@
+rsadb is an independent implementation of the Android Debug Bridge (ADB) client
+protocol: the host side of the transport that talks to adbd on a device over
+USB or TCP, and the client side of the text protocol of a running adb server.
+
+It was written from the public AOSP protocol descriptions and headers:
+
+  * protocol.txt          the ADB transport protocol
+  * adb.h                 message header and command words
+  * adb_auth_host.cpp     host-side RSA authentication
+  * android_pubkey.c      Android's RSAPublicKey (adbkey.pub) layout
+  * shell_protocol.h      the shell v2 framing
+  * file_sync_protocol.h  the sync: file-transfer sub-protocol
+
+docs/protocol.md is an independent description written from those files;
+nothing in it, and no code in this crate, is copied from them.
+
+The brand assets under assets/ (the mark in mark.svg and mark-ondark.svg, and
+the social preview) are CertifiedCopy's (https://certified.sh), used here by
+its own authors; the mark is not licensed for other people's use.
+assets/fonts/ holds three IBM Plex web fonts, used only to render the social
+preview image; IBM Plex is licensed under the SIL Open Font License 1.1, whose
+text is beside them in assets/fonts/LICENSE-IBM-Plex.txt.
