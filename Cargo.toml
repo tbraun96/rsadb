@@ -14,6 +14,7 @@ keywords = ["adb", "android", "usb", "debugging", "pure-rust"]
 categories = ["development-tools", "hardware-support", "command-line-utilities"]
 exclude = [
     ".github/",
+    "bench/",
     "docs/",
     "tasks/",
     "deny.toml",
@@ -36,6 +37,8 @@ usb = ["dep:nusb"]
 tcp = []
 host-client = []
 hardware = []
+# Tests against an Android emulator's adbd over TCP (tests/emulator.rs); needs RSADB_EMULATOR.
+emulator = []
 
 [dependencies]
 base64 = "0.23"

@@ -58,6 +58,13 @@ jobs:
           command: check
           arguments: --all-features
 
+  bench-table:
+    name: benchmark table matches its results
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 bench/summary.py bench/published/0.1.1-ceb16fc.jsonl docs/BENCHMARKS.md --check
+
   publish-dry-run:
     name: cargo publish --dry-run
     runs-on: ubuntu-latest

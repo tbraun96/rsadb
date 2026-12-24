@@ -33,6 +33,9 @@ pub struct FakeConfig {
     pub content_rows: Vec<BTreeMap<String, String>>,
     pub content_extra_ids: usize,
     pub refuse_services: Vec<String>,
+    /// adbd and a command that exits at once: `shell,v2:` output leaves in one WRTE at open, and
+    /// CLSE follows it without waiting for our OKAY, so a later WRTE of ours is never acknowledged.
+    pub shell_v2_exits_at_open: bool,
 }
 
 impl Default for FakeConfig {
@@ -65,6 +68,7 @@ impl Default for FakeConfig {
             content_rows: vec![row],
             content_extra_ids: 0,
             refuse_services: Vec::new(),
+            shell_v2_exits_at_open: false,
         }
     }
 }

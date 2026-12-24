@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `shell` (shell protocol v2) could fail with "stream closed" after the command had already run.
+  A command that does not read stdin, such as `echo`, can exit before adbd acknowledges our
+  close-stdin frame, and adbd then closes the stream without that acknowledgement. The output and
+  exit code were already queued; they are now returned. Seen on an Android 15 emulator over TCP in
+  about one `rsadb shell echo` in seven.
+
 ## [0.1.1] - 2026-09-12
 
 ### Fixed
@@ -19,8 +29,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Both were found on the first real phone (a Samsung Galaxy S10, Android 12) and neither is
 reachable over TCP.
-
-## [Unreleased]
 
 ## [0.1.0] - 2026-09-11
 
