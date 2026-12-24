@@ -49,10 +49,10 @@ pub async fn run<T: Transport>(shared: Arc<Shared>, mut transport: T) -> Result<
                 }
                 Ok(next) => {
                     if delayed_ack.is_none() {
-                        if let Ok(m) = &next
-                            && m.command == Command::Write
-                            && m.arg1 == id
-                        {
+                        let early_write = next
+                            .as_ref()
+                            .is_ok_and(|m| m.command == Command::Write && m.arg1 == id);
+                        if early_write {
                             return Err(Error::protocol(
                                 "host sent WRTE before the OKAY for the last",
                             ));
@@ -157,9 +157,10 @@ async fn release<T: Transport>(
     streams: &mut HashMap<u32, DeviceStream>,
     id: u32,
 ) -> Result<()> {
-    if let Some(stream) = streams.get_mut(&id)
-        && let Some(payload) = stream.from_host.ack_all()
-    {
+    let Some(stream) = streams.get_mut(&id) else {
+        return Ok(());
+    };
+    if let Some(payload) = stream.from_host.ack_all() {
         transport
             .send(Message::new(Command::Okay, id, stream.host_id, payload))
             .await?;
