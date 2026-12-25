@@ -27,6 +27,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         rust: [stable, "1.85"]
+        # The crate has no macOS-only code: its platform splits are cfg(unix), which
+        # ubuntu-latest / 1.85 checks at the MSRV, and the Windows fallback, which
+        # windows-latest / 1.85 checks. macOS itself is still built and tested on stable.
+        # Hosted macOS arm64 runners are capacity-limited, and a job that is never
+        # acquired is cancelled after 15 minutes with no result.
+        exclude:
+          - os: macos-latest
+            rust: "1.85"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
